@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .cameras import read, write
 from .geometry import audit
+from .preview import broadcast, status
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -134,7 +135,7 @@ process.stdout.write(out.outputFiles[0].contents);""",
 
 
 @contextmanager
-def browser(path):
+def browser(path, *, preview=False):
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as pw:
@@ -160,7 +161,8 @@ def browser(path):
             page.route("http://**/*", lambda route: route.abort())
             page.goto(path.resolve().as_uri())
             page.evaluate("async()=>{await window.ready}")
-            if not page.evaluate("!!window.walkframe"):
+            api = "walkframeFeed" if preview else "walkframe"
+            if not page.evaluate("key=>!!window[key]", api):
                 raise RuntimeError(f"Viewer failed: {errors}")
             yield page
             if errors:
@@ -170,6 +172,7 @@ def browser(path):
 
 
 def build(run, survey=False, private=False, html_only=False):
+    status(run, "Rendering the camera survey" if survey else "Building the 3D viewer")
     dest = run / ("survey.html" if survey else "delivery/tour.html")
     dest.parent.mkdir(exist_ok=True, parents=True)
     dest.write_text(bundle(run, survey, private), encoding="utf-8")
@@ -179,6 +182,12 @@ def build(run, survey=False, private=False, html_only=False):
     with browser(dest) as page:
         page.wait_for_timeout(450)
         page.screenshot(path=str(dest.with_suffix(".jpg")), quality=91)
+        broadcast(
+            run,
+            dest.with_suffix(".jpg"),
+            "Recovered cameras" if survey else "Walkthrough preview",
+            "Survey" if survey else "Build",
+        )
         if survey:
             return
         inv = page.evaluate("walkframe.inventory()")

@@ -1,0 +1,763 @@
+<!doctype html>
+<!-- Walkframe local preview -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src file: 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: file:; base-uri 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Walkframe · Preview</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --lime: #d4fc78;
+        --line: #30383d;
+        --sub: #a4aeb3;
+        --back: #151b20;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--back);
+        color: #f5f7f7;
+        font:
+          14px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        overflow: hidden;
+      }
+      header,
+      .meta,
+      nav,
+      .tools,
+      .brand,
+      .group,
+      .state {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header {
+        height: 60px;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--line);
+        justify-content: space-between;
+      }
+      .brand {
+        font-size: 17px;
+        font-weight: 650;
+        letter-spacing: -0.4px;
+        white-space: nowrap;
+        gap: 9px;
+      }
+      .brand svg {
+        color: var(--lime);
+        width: 23px;
+      }
+      #project {
+        border-left: 1px solid var(--line);
+        padding-left: 16px;
+        margin-left: 5px;
+        color: #c0c9cc;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+      .state {
+        justify-content: end;
+        flex: 1;
+      }
+      #project,
+      .brand,
+      .state,
+      #status,
+      .text,
+      .meta h1,
+      #detail {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #detail {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      #status,
+      #detail {
+        font-size: 13px;
+        color: var(--sub);
+      }
+      button {
+        cursor: pointer;
+        background: transparent;
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font: inherit;
+        min-height: 34px;
+        padding: 0 12px;
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+      }
+      button:hover {
+        background: #ffffff12;
+      }
+      button:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      button svg {
+        width: 18px;
+        height: 18px;
+        pointer-events: none;
+      }
+      #follow {
+        display: flex;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 20px;
+        white-space: nowrap;
+      }
+      #follow.current {
+        color: var(--lime);
+        background: #d4fc7810;
+        border-color: #d4fc7833;
+      }
+      #follow.current:before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--lime);
+      }
+      #follow.waiting {
+        background: var(--lime);
+        color: #152022;
+      }
+      main {
+        position: relative;
+        overflow: hidden;
+        background: #0b0f12;
+        display: grid;
+        place-items: center;
+        touch-action: none;
+        user-select: none;
+        isolation: isolate;
+      }
+      #mainImage {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        inset: 0;
+        cursor: zoom-in;
+        -webkit-user-drag: none;
+      }
+      #hint {
+        color: var(--sub);
+        padding: 24px;
+        text-align: center;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #prev,
+      #next {
+        position: absolute;
+        background: #151b20cb;
+        border-color: #ffffff30;
+        top: 50%;
+        transform: translateY(-50%);
+        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        backdrop-filter: blur(8px);
+        padding: 0;
+      }
+      #prev {
+        left: 18px;
+      }
+      #next {
+        right: 18px;
+      }
+      #prev:hover,
+      #next:hover {
+        background: #323b43;
+      }
+      footer {
+        padding: 15px 24px 12px;
+        border-top: 1px solid var(--line);
+        min-width: 0;
+      }
+      .meta {
+        justify-content: space-between;
+        gap: 15px;
+      }
+      .meta h1 {
+        font-size: 18px;
+        letter-spacing: -0.35px;
+        font-weight: 570;
+        margin: 0;
+      }
+      #stage,
+      #index {
+        font:
+          12px/1.5 ui-monospace,
+          Menlo,
+          monospace;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      #stage {
+        color: var(--lime);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+      }
+      #index {
+        color: #c1cacd;
+      }
+      .group {
+        gap: 15px;
+      }
+      .tools {
+        flex-shrink: 0;
+        gap: 6px;
+      }
+      .tools button {
+        min-width: 34px;
+        padding: 0 8px;
+      }
+      #zoom {
+        min-width: 58px;
+        font-size: 13px;
+      }
+      #detail:not(:empty) {
+        margin-top: 3px;
+      }
+      nav {
+        margin-top: 14px;
+        overflow-x: auto;
+        gap: 8px;
+        scrollbar-color: #48555a transparent;
+        scrollbar-width: thin;
+        padding: 3px 1px 5px;
+      }
+      nav button {
+        position: relative;
+        padding: 0;
+        background: #0b1014;
+        width: 109px;
+        height: 68px;
+        border: 2px solid transparent;
+        overflow: hidden;
+        border-radius: 7px;
+      }
+      nav img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+        inset: 0;
+        opacity: 0.73;
+      }
+      nav button[aria-current="true"] {
+        border-color: var(--lime);
+      }
+      nav button[aria-current="true"] img,
+      nav button:hover img {
+        opacity: 1;
+      }
+      nav span {
+        position: absolute;
+        bottom: 3px;
+        left: 4px;
+        padding: 1px 4px;
+        background: #11181cdd;
+        font:
+          11px/1.5 ui-monospace,
+          monospace;
+        border-radius: 4px;
+      }
+      @media (max-width: 740px) {
+        header {
+          height: 51px;
+          padding: 0 12px;
+        }
+        .brand {
+          font-size: 15px;
+        }
+        #project {
+          font-size: 12px;
+          margin: 0;
+          padding-left: 9px;
+        }
+        #status {
+          display: none;
+        }
+        .state {
+          flex: none;
+        }
+        #follow {
+          font-size: 12px;
+          min-height: 30px;
+        }
+        footer {
+          padding: 11px 12px 6px;
+        }
+        .meta {
+          display: grid;
+          gap: 6px;
+          grid-template-columns: 1fr auto;
+        }
+        .meta .text {
+          grid-column: 1/-1;
+          grid-row: 2;
+        }
+        .group {
+          gap: 10px;
+        }
+        #index,
+        #stage {
+          font-size: 11px;
+        }
+        .meta h1 {
+          font-size: 16px;
+        }
+        #detail {
+          font-size: 12px;
+        }
+        .tools {
+          gap: 3px;
+        }
+        .tools button {
+          min-height: 30px;
+          min-width: 28px;
+          padding: 0 5px;
+        }
+        #zoom {
+          min-width: 45px;
+        }
+        #prev,
+        #next {
+          height: 34px;
+          width: 34px;
+        }
+        #prev {
+          left: 7px;
+        }
+        #next {
+          right: 7px;
+        }
+        #stage {
+          font-size: 10px;
+          letter-spacing: 0.5px;
+        }
+        #index {
+          font-size: 10px;
+        }
+        .group {
+          gap: 7px;
+        }
+        nav {
+          margin-top: 8px;
+          gap: 5px;
+        }
+        nav button {
+          width: 87px;
+          height: 55px;
+        }
+      }
+      @media (max-width: 370px) {
+        #stage {
+          max-width: 70px;
+          text-overflow: ellipsis;
+          overflow: hidden;
+        }
+        #project {
+          display: none;
+        }
+      }
+      @media (max-height: 500px) {
+        nav,
+        header,
+        #detail {
+          display: none;
+        }
+        body {
+          grid-template-rows: minmax(0, 1fr) auto;
+        }
+        footer {
+          padding: 6px 12px;
+        }
+        .meta {
+          display: flex;
+        }
+        .meta h1 {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+        >
+          <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" />
+          <path d="m8 12 4 3 4-6" /></svg
+        >Walkframe<span id="project">Preview</span>
+      </div>
+      <div class="state">
+        <span id="status" role="status">Connecting…</span
+        ><button id="follow">Live</button>
+      </div>
+    </header>
+    <main id="stageArea">
+      <div id="hint">Waiting for the first image</div>
+      <img id="mainImage" hidden draggable="false" alt="" />
+      <button id="prev" title="Previous (←)" aria-label="Previous image">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="m15 5-7 7 7 7" />
+        </svg>
+      </button>
+      <button id="next" title="Next (→)" aria-label="Next image">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="m9 5 7 7-7 7" />
+        </svg>
+      </button>
+    </main>
+    <footer>
+      <div class="meta">
+        <div class="group">
+          <span id="index">00 / 00</span><span id="stage">Setup</span>
+        </div>
+        <div class="text" style="flex: 1">
+          <h1 id="caption">Preparing the workspace</h1>
+          <div id="detail"></div>
+        </div>
+        <div class="tools">
+          <button
+            id="play"
+            aria-label="Play slideshow"
+            title="Play or pause (space)"
+          >
+            ▶
+          </button>
+          <button id="minus" aria-label="Zoom out">−</button
+          ><button id="zoom" title="Fit to window (0)">Fit</button
+          ><button id="plus" aria-label="Zoom in">+</button>
+          <button id="full" title="Full screen (F)" aria-label="Full screen">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <nav id="strip" aria-label="Preview history"></nav>
+    </footer>
+    <script>
+      const config = __PREVIEW_CONFIG__;
+      const $ = (id) => document.getElementById(id),
+        img = $("mainImage"),
+        area = $("stageArea"),
+        strip = $("strip");
+      let list = [],
+        at = -1,
+        live = true,
+        done = false,
+        playTimer,
+        scale = 1,
+        tx = 0,
+        ty = 0;
+      const number = (n) => String(n).padStart(2, "0");
+      const src = (name) =>
+        config.assets ? config.assets[name] : config.root + name;
+      function controls() {
+        const more = list.length - at - 1;
+        $("index").textContent = number(at + 1) + " / " + number(list.length);
+        $("prev").disabled = at <= 0;
+        $("next").disabled = !more;
+        $("play").disabled = list.length < 2;
+        $("play").textContent = playTimer ? "Ⅱ" : "▶";
+        $("play").setAttribute(
+          "aria-label",
+          playTimer ? "Pause slideshow" : "Play slideshow",
+        );
+        $("follow").textContent = done
+          ? more
+            ? "Jump to end"
+            : "Replay"
+          : live
+            ? "Live"
+            : more
+              ? "Latest +" + more
+              : "Resume live";
+        $("follow").className = done
+          ? ""
+          : live
+            ? "current"
+            : more
+              ? "waiting"
+              : "";
+        $("follow").disabled = done && !list.length;
+      }
+      function stop() {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      function hold() {
+        live = false;
+        stop();
+        controls();
+      }
+      function move() {
+        const w = area.clientWidth,
+          h = area.clientHeight;
+        const r = Math.min(
+          w / (img.naturalWidth || w),
+          h / (img.naturalHeight || h),
+        );
+        const mx = Math.max(0, (img.naturalWidth * r * scale - w) / 2),
+          my = Math.max(0, (img.naturalHeight * r * scale - h) / 2);
+        tx = Math.max(-mx, Math.min(mx, tx));
+        ty = Math.max(-my, Math.min(my, ty));
+        img.style.transform =
+          "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
+        img.style.cursor = scale > 1 ? "grab" : "zoom-in";
+        $("zoom").textContent =
+          scale === 1 ? "Fit" : Math.round(scale * 100) + "%";
+        $("minus").disabled = scale <= 1;
+        $("plus").disabled = scale >= 10 || at < 0;
+      }
+      function zoom(value, x = 0, y = 0) {
+        if (at < 0) return;
+        hold();
+        const old = scale;
+        scale = Math.max(1, Math.min(10, value));
+        tx = x - ((x - tx) * scale) / old;
+        ty = y - ((y - ty) * scale) / old;
+        move();
+      }
+      function show(index) {
+        if (index < 0 || index >= list.length) return;
+        if (at !== index) {
+          strip.children[at]?.removeAttribute("aria-current");
+          at = index;
+          const entry = list[at];
+          $("stage").textContent = entry.stage;
+          $("caption").textContent = entry.caption;
+          $("detail").textContent = entry.detail;
+          $("caption").title = entry.caption;
+          $("detail").title = entry.detail;
+          $("hint").hidden = true;
+          img.hidden = false;
+          img.alt = entry.caption;
+          img.src = src(entry.src);
+          scale = 1;
+          tx = ty = 0;
+          move();
+          const tile = strip.children[at];
+          tile.setAttribute("aria-current", "true");
+          tile.scrollIntoView({ block: "nearest", inline: "center" });
+        }
+        controls();
+      }
+      function pick(n) {
+        hold();
+        show(n);
+      }
+      function play() {
+        const running = playTimer;
+        hold();
+        if (running || list.length < 2) return;
+        if (at === list.length - 1) show(0);
+        playTimer = setInterval(() => {
+          if (at === list.length - 1) {
+            stop();
+            controls();
+          } else show(at + 1);
+        }, 3200);
+        controls();
+      }
+      $("follow").onclick = () => {
+        if (done && at === list.length - 1) {
+          play();
+          return;
+        }
+        stop();
+        live = true;
+        scale = 1;
+        tx = ty = 0;
+        move();
+        show(list.length - 1);
+        controls();
+      };
+      $("prev").onclick = () => pick(at - 1);
+      $("next").onclick = () => pick(at + 1);
+      $("plus").onclick = () => zoom(scale * 1.5);
+      $("minus").onclick = () => zoom(scale / 1.5);
+      $("zoom").onclick = () => zoom(1);
+      $("play").onclick = play;
+      $("full").hidden = !document.fullscreenEnabled;
+      $("full").onclick = () =>
+        document.fullscreenElement
+          ? document.exitFullscreen()
+          : document.documentElement.requestFullscreen();
+      img.onload = move;
+      img.onerror = () => {
+        img.hidden = true;
+        $("hint").hidden = false;
+        $("hint").textContent = "Preview unavailable";
+      };
+      window.addEventListener("resize", move);
+      area.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const r = area.getBoundingClientRect();
+          zoom(
+            scale * Math.exp(-e.deltaY * 0.002),
+            e.clientX - r.left - r.width / 2,
+            e.clientY - r.top - r.height / 2,
+          );
+        },
+        { passive: false },
+      );
+      img.ondblclick = (e) => {
+        const r = area.getBoundingClientRect();
+        zoom(
+          scale > 1 ? 1 : 2.5,
+          e.clientX - r.width / 2,
+          e.clientY - r.top - r.height / 2,
+        );
+      };
+      let drag;
+      img.onpointerdown = (e) => {
+        img.setPointerCapture(e.pointerId);
+        drag = [e.clientX, e.clientY, tx, ty];
+        if (scale > 1) hold();
+      };
+      img.onpointermove = (e) => {
+        if (!drag || scale <= 1) return;
+        tx = drag[2] + e.clientX - drag[0];
+        ty = drag[3] + e.clientY - drag[1];
+        move();
+      };
+      img.onpointerup = (e) => {
+        if (drag && scale === 1 && Math.abs(e.clientX - drag[0]) > 45)
+          pick(at + (e.clientX < drag[0] ? 1 : -1));
+        drag = null;
+      };
+      img.onpointercancel = () => (drag = null);
+      document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        const actions = {
+          ArrowLeft: () => pick(at - 1),
+          ArrowRight: () => pick(at + 1),
+          Home: () => pick(0),
+          End: () => pick(list.length - 1),
+          " ": play,
+          "+": () => zoom(scale * 1.5),
+          "=": () => zoom(scale * 1.5),
+          "-": () => zoom(scale / 1.5),
+          0: () => zoom(1),
+          f: () => $("full").click(),
+        };
+        if (Object.hasOwn(actions, e.key)) {
+          e.preventDefault();
+          actions[e.key]();
+        }
+      });
+      strip.onpointerdown = hold;
+      strip.onwheel = (e) => {
+        hold();
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          strip.scrollLeft += e.deltaY;
+          e.preventDefault();
+        }
+      };
+      window.walkframeFeed = (data) => {
+        document.title = data.title + " · Walkframe";
+        $("project").textContent = data.title;
+        $("status").textContent = data.status;
+        done = data.done;
+        if (
+          !done &&
+          data.items.length &&
+          data.status === data.items.at(-1).caption
+        )
+          $("status").textContent = "Following reconstruction";
+        if (!data.items.length) $("hint").textContent = data.status;
+        for (let i = list.length; i < data.items.length; i++) {
+          const item = data.items[i],
+            tile = document.createElement("button"),
+            thumb = new Image(),
+            label = document.createElement("span");
+          thumb.loading = "lazy";
+          thumb.src = src(item.thumb);
+          thumb.alt = "";
+          label.textContent = number(i + 1);
+          tile.title = item.caption;
+          tile.setAttribute("aria-label", number(i + 1) + " " + item.caption);
+          tile.append(thumb, label);
+          tile.onclick = () => pick(i);
+          strip.append(tile);
+        }
+        list = data.items;
+        if (live || at < 0) show(list.length - 1);
+        controls();
+      };
+      function poll() {
+        const s = document.createElement("script");
+        s.src = config.root + "feed.js?t=" + Date.now();
+        s.onload = s.onerror = (e) => {
+          s.remove();
+          if (e.type === "error") $("status").textContent = "Reconnecting…";
+          if (!done) setTimeout(poll, document.hidden ? 4000 : 1100);
+        };
+        document.head.append(s);
+      }
+      controls();
+      move();
+      if (config.feed) window.walkframeFeed(config.feed);
+      else poll();
+    </script>
+  </body>
+</html>

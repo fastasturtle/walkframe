@@ -8,6 +8,9 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
+from .illustrations import cloud, matches
+from .preview import broadcast, status
+
 
 def write(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -32,6 +35,7 @@ def extract(run, paths, fps, limit):
     with tempfile.TemporaryDirectory(dir=run) as tmp:
         dest = Path(tmp)
         for i, path in enumerate(paths):
+            status(run, f"Sampling clip {i + 1} of {len(paths)}")
             video = cv.VideoCapture(str(path))
             rate = video.get(cv.CAP_PROP_FPS)
             if not video.isOpened() or not math.isfinite(rate) or rate <= 0:
@@ -65,6 +69,14 @@ def extract(run, paths, fps, limit):
                             "h": h,
                         }
                     )
+                    if not selected:
+                        broadcast(
+                            run,
+                            frame,
+                            f"First frame of clip {i + 1}",
+                            "Footage",
+                            f"{w} × {h} pixels",
+                        )
                     next_index += step
                     selected += 1
                 n += 1
@@ -106,6 +118,13 @@ def sheets(run, frames):
                 cv.LINE_AA,
             )
         cv.imwrite(str(run / f"contact-{clip}.jpg"), sheet)
+        broadcast(
+            run,
+            sheet,
+            f"Clip {clip + 1} · Contact sheet",
+            "Footage",
+            f"{len(rows)} sampled frames",
+        )
 
 
 def pairs(run, frames, window=7):
@@ -164,6 +183,7 @@ def solve(run, focal, peak, threads):
             camera_model="SIMPLE_RADIAL",
             camera_params=f"{max(w, h) * focal},{w / 2},{h / 2},0",
         )
+        status(run, f"Detecting features in clip {clip + 1}")
         pc.extract_features(
             db,
             run / "frames",
@@ -179,11 +199,20 @@ def solve(run, focal, peak, threads):
             f"{frames[i]['name']} {frames[j]['name']}\n" for i, j in pairs(run, frames)
         )
     )
+    status(run, "Matching features across frames")
     pc.match_image_pairs(
         db,
         pairing_options=pc.ImportedPairingOptions(match_list_path=str(file)),
         device=pc.Device.cpu,
     )
+    broadcast(
+        run,
+        lambda: matches(db, run / "frames"),
+        "Features shared by two frames",
+        "Matching",
+        "Sample of geometrically verified matches",
+    )
+    status(run, "Solving camera poses and triangulating points")
     out = run / "maps"
     out.mkdir(exist_ok=False)
     opt = pc.IncrementalPipelineOptions()
@@ -277,6 +306,13 @@ def export(run, component, scale, yaw, up, origin):
         },
     )
     write(run / "cloud.json", points)
+    broadcast(
+        run,
+        lambda: cloud(points, views),
+        "Point cloud and camera tracks",
+        "Geometry",
+        f"{len(points):,} points · {len(views)} registered frames",
+    )
     print(
         f"Registered {len(views)} of {len(meta)} frames, {len(points)} filtered points. Check the provisional axes and scale."
     )

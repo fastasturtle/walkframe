@@ -7,9 +7,11 @@ import numpy as np
 
 from .cameras import read, write
 from .geometry import audit, project
+from .illustrations import ownership
 from .objects import ObjectReview
 from .passes import save_view, start_pass
 from .patches import gray, lowpass, merge
+from .preview import broadcast, status
 from .publish import browser, bundle, geometry_digest, unpack
 
 
@@ -86,10 +88,22 @@ def bake(run):
         inv = page.evaluate("walkframe.inventory()")
         write(run / "inventory.json", inv)
         write(run / "audit.json", audit(inv))
-        for v in views:
-            if v["check"] or v.get("skip"):
-                continue
-            np.save(folder / (v["name"] + ".npy"), raster(page, v, True))
+        eligible = [v for v in views if not v["check"] and not v.get("skip")]
+        checkpoints = set(
+            np.linspace(0, len(eligible) - 1, min(len(eligible), 4), dtype=int)
+        )
+        for j, v in enumerate(eligible):
+            labels = raster(page, v, True)
+            np.save(folder / (v["name"] + ".npy"), labels)
+            if j in checkpoints:
+                broadcast(
+                    run,
+                    lambda labels=labels: ownership(labels),
+                    f"Visible surfaces · {j + 1} of {len(eligible)}",
+                    "Masks",
+                    "Each color identifies a separate mesh",
+                )
+    status(run, "Aligning textures from visible source frames")
     report = {"geometry": geometry_digest(run), "maps": {}, "skipped": []}
     for i, part in enumerate(spec["objects"], 1):
         if not part.get("bake"):
@@ -108,6 +122,13 @@ def bake(run):
         if valid.mean() < part.get("minCoverage", 0.90):
             report["skipped"].append([part["id"], "holes", float(valid.mean())])
             continue
+        broadcast(
+            run,
+            rgb,
+            part["id"],
+            "Texture",
+            f"{len(stack)} source views · {valid.mean():.0%} coverage",
+        )
         report["maps"][part["id"]] = {
             "file": f"baked/{i}.jpg",
             "coverage": float(valid.mean()),
@@ -165,7 +186,10 @@ def review(run, fit_views=12):
             raise ValueError("Rebuild before reviewing a different scene")
         dest, prior, old = start_pass(run)
         objects = ObjectReview(dest, inventory, prior)
-        for v in selected:
+        checkpoints = set(
+            np.linspace(0, len(selected) - 1, min(len(selected), 6), dtype=int)
+        )
+        for j, v in enumerate(selected):
             a = cv.imread(str(run / "rectified" / v["name"]))
             b = raster(page, v, False)
             objects.add(v, a, b, raster(page, v, True))
@@ -178,7 +202,28 @@ def review(run, fit_views=12):
             )
             report.append(dict(name=v["name"], check=v["check"], **score(a, b)))
             save_view(dest, prior, old, v, a, b, report[-1])
+            if j in checkpoints or v["name"] in spec.get("compare", []):
+                path = dest / ("compare-" + v["name"] + ".png")
+                paired = path.is_file()
+                broadcast(
+                    run,
+                    path if paired else out / v["name"],
+                    f"Pass {int(dest.name)} · {v['name']}",
+                    "Check" if v["check"] else "Fit",
+                    "Previous / source / current" if paired else "Source / render",
+                )
+        status(run, "Checking silhouettes and internal edges")
     ranked = objects.finish()
+    for item in reversed(ranked[:6]):
+        for key in ["check", "fit"]:
+            if key + "_sheet" in item:
+                broadcast(
+                    run,
+                    dest / "objects" / item[key + "_sheet"],
+                    item["group"],
+                    "Object · " + key,
+                    "Source / render / edges · Orange marks video edges, blue marks model edges",
+                )
     print(
         "Inspect",
         dest / "objects/review.md",

@@ -5,6 +5,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 from .cameras import read, write
+from .preview import status
 from .publish import geometry_digest
 
 
@@ -61,6 +62,7 @@ def estimate(samples, limit):
 
 
 def probe(run, limit):
+    status(run, "Testing small translations against visible boundaries")
     if limit <= 0:
         raise ValueError("Choose a positive displacement limit in scene units")
     if geometry_digest(run) != read(run / "baked/index.json")["geometry"]:
@@ -119,6 +121,7 @@ def probe(run, limit):
         if hint:
             found.append(dict(id=name, **hint))
     write(run / "proposals.json", sorted(found, key=lambda r: -r["gain"]))
+    status(run, f"Checked {len(items)} parts · {len(found)} candidate adjustments")
     print(
         f"{len(found)} hypotheses. Inspect signs, support and occlusions before moving anything."
     )

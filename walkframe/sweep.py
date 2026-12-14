@@ -5,10 +5,13 @@ import numpy as np
 
 from .cameras import read, write
 from .geometry import project
+from .illustrations import sweep_chart
+from .preview import broadcast, status
 from .publish import geometry_digest
 
 
 def sweep(run, name, span):
+    status(run, f"Comparing 31 depth hypotheses for {name}")
     if span <= 0:
         raise ValueError("Span must be positive in scene units")
     if geometry_digest(run) != read(run / "baked/index.json")["geometry"]:
@@ -121,4 +124,11 @@ def sweep(run, name, span):
         "candidate": None if shift is None else shift.tolist(),
     }
     write(run / "sweeps" / f"{index}.json", proposal)
+    broadcast(
+        run,
+        lambda: sweep_chart(proposal),
+        name,
+        "Depth sweep",
+        "Horizontal axis · offset from current plane    /    Vertical axis · agreement between views",
+    )
     print(name, "candidate:", proposal["candidate"], "(null means keep the prior)")

@@ -3,19 +3,30 @@
 import argparse
 from pathlib import Path
 
-from .baking import bake, review
-from .cameras import export, extract, read, solve, write
-from .competition import compare
-from .geometry import fit_landmarks
-from .probe import probe
-from .publish import build
-from .sweep import sweep
+from .preview import finish, post, start, status
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="e.g. runs/kitchen")
     sub = parser.add_subparsers(dest="action", required=True)
+    live = sub.add_parser("preview", help="Start a local preview or finish a replay")
+    live.add_argument("--title", help="Short display name")
+    live.add_argument(
+        "--out",
+        type=Path,
+        help="Local HTML page. With --finish this is a portable replay.",
+    )
+    live.add_argument("--finish", action="store_true")
+    send = sub.add_parser("post", help="Append an image to the current preview")
+    send.add_argument("image", type=Path)
+    send.add_argument("caption")
+    send.add_argument("--stage", default="Review")
+    send.add_argument("--detail", default="")
+    note = sub.add_parser(
+        "status", help="Update the preview during a longer calculation"
+    )
+    note.add_argument("text")
     clip = sub.add_parser("extract")
     clip.add_argument("paths", nargs="*", type=Path)
     clip.add_argument("--fps", type=float, default=8)
@@ -69,6 +80,30 @@ def main():
     contest.add_argument("passes", type=int, nargs="+")
     contest.add_argument("--checks", action="store_true")
     args = parser.parse_args()
+    run = args.run
+    if args.action == "preview":
+        if args.finish:
+            finish(run, args.out)
+        else:
+            start(run, args.title, args.out)
+    elif args.action == "post":
+        post(run, args.image, args.caption, args.stage, args.detail)
+    elif args.action == "status":
+        status(run, args.text)
+    else:
+        reconstruct(args)
+
+
+def reconstruct(args):
+    # A user can open the live page before the reconstruction environment exists.
+    from .baking import bake, review
+    from .cameras import export, extract, read, solve, write
+    from .competition import compare
+    from .geometry import fit_landmarks
+    from .probe import probe
+    from .publish import build
+    from .sweep import sweep
+
     run = args.run
     if args.action == "extract":
         paths = args.paths or sorted(

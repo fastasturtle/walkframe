@@ -7,14 +7,15 @@ The following is a worked order of operations. Adapt it to the capture. The agen
 Work from the checkout root. Activate the environment. Use a new run name for every sampling or lens hypothesis.
 
 ```sh
-source .venv/bin/activate
 R=runs/room-a
+python3 -m walkframe "$R" preview --title "Room A"
+source .venv/bin/activate
 python -m walkframe "$R" extract --fps 8 --limit 360
 python -m walkframe "$R" solve --focal 0.65 --threads 6
 python -m walkframe "$R" survey
 ```
 
-Without explicit paths, extraction reads `input/`. Alternatively use `python -m walkframe "$R" extract /path/a.mov /path/b.mp4 --fps 10`. Sampling is approximate for variable frame rates. Each clip has a separate limit. Decode locally at native resolution. Preserve original timestamps and frame numbers. Keep audio and location metadata out of the viewer.
+Give the user the [preview link](preview.md) immediately after starting the feed. Keep the same run path in every command. Without explicit paths, extraction reads `input/`. Alternatively use `python -m walkframe "$R" extract /path/a.mov /path/b.mp4 --fps 10`. Sampling is approximate for variable frame rates. Each clip has a separate limit. Decode locally at native resolution. Preserve original timestamps and frame numbers. Keep audio and location metadata out of the viewer.
 
 Open the contact sheets. Record a terse **object ledger** with stable ID, count, support, visibility intervals, likely material, motion and certainty. Note objects in front of other objects, whether a screen changed, and what is missing. Do a second inventory from the opposite direction. A foreground item can obscure an entire shelf in one view.
 
@@ -62,6 +63,8 @@ python -m walkframe "$R" review
 ```
 
 Open the HTML and freely explore from the spawn to every accessible area. Turn toward the original camera, then look back. Check the GLB in a separate viewer when available. Run [quality checks](quality.md) before delivering. If a browser cannot be installed, `build --html-only` can still emit the viewer. Explain what you could not verify.
+
+Once the final visual checks are complete, run `python -m walkframe "$R" preview --finish --out "$R/preview/index.html"` to preserve the original link as a standalone replay. If you chose a custom preview path, use that same path here.
 
 ## Run files
 

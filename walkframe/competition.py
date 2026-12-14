@@ -8,6 +8,7 @@ import numpy as np
 
 from .cameras import read, write
 from .objects import select_views, sheet
+from .preview import broadcast
 
 
 def align(tile, rect, union):
@@ -95,6 +96,17 @@ def compare(run, group, passes, include_checks=False):
             )
             columns.append(items)
         sheet(dest / (split + ".jpg"), group + " / " + split, columns)
+        broadcast(
+            run,
+            dest / (split + ".jpg"),
+            group,
+            "Compare · " + split,
+            "Passes "
+            + ", ".join(map(str, passes))
+            + " · "
+            + str(len(pool))
+            + " matched views",
+        )
         summary[split] = {
             "views": [v["name"] for v in pool],
             "shown": [v["name"] for v in selected],

@@ -14,6 +14,7 @@ The agent authors the actual scene, inspects source frames and makes corrections
 
 ## What you get
 
+- A [live preview](guide/preview.md) at the start of the run. Follow new images, pause to zoom in or browse the history. Replay the process offline after the run ends.
 - A standalone HTML file with free movement, a live floor plan, an orbit view with a movable pivot, an optional point cloud, measurement and a source/render comparison slider.
 - An editable GLB with embedded textures and named parts.
 - A local working scene, calibration data, coverage masks, comparison images and a record of what was estimated.
@@ -40,6 +41,7 @@ For manual setup, install `requirements.txt` in a virtual environment, run `npm 
 
 | Guide | Purpose |
 | --- | --- |
+| [Live preview](guide/preview.md) | Local progress images, custom callbacks and replay controls |
 | [First pass](guide/first-pass.md) | How an agent handles a bare video attachment |
 | [Iteration playbook](guide/iteration.md) | How the agent invents and verifies scene-specific improvements |
 | [Construction review](guide/construction.md) | Per-instance crops, structural changes, fitting and comparison across saved passes |
@@ -55,6 +57,7 @@ For manual setup, install `requirements.txt` in a virtual environment, run `npm 
 python -m unittest discover -s tests
 npm test
 python tests/smoke.py
+python tests/preview_browser.py
 ```
 
 The smoke test creates a temporary synthetic scene and checks foreground occlusion, texture isolation, stale geometry detection, per-instance comparisons across different builders, mobile navigation, a private build and GLB export. See `python -m walkframe RUN --help` for the CLI.

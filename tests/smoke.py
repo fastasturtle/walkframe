@@ -12,10 +12,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from walkframe.baking import bake, raster, review
 from walkframe.cameras import read, write
 from walkframe.competition import compare
+from walkframe.preview import read_feed, start
 from walkframe.publish import browser, build, geometry_digest
 
 
 def smoke(run):
+    start(run)
     (run / "rectified").mkdir()
     spec = {
         "title": "Panel </script> V7/V8 test",
@@ -160,15 +162,15 @@ def smoke(run):
         p.locator("#after").click()
         p.locator("#exit").click()
         p.locator("#orbit").click()
-        start = view()
+        initial_view = view()
         move("a")
         end = view()
-        assert start["target"] != end["target"]
+        assert initial_view["target"] != end["target"]
 
         def offset(v):
             return np.subtract(v["eye"], v["target"])
 
-        np.testing.assert_allclose(offset(start), offset(end), atol=1e-6)
+        np.testing.assert_allclose(offset(initial_view), offset(end), atol=1e-6)
         p.locator("#cloud").click()
         p.locator("#orbit").click()
         np.testing.assert_allclose(view()["target"], end["target"])
@@ -195,6 +197,16 @@ def smoke(run):
         assert p.evaluate("walkframe.geometryDigest") == geometry_digest(run)
         assert p.locator("#compare").is_disabled()
         assert p.locator("#cloud").is_disabled()
+    stages = {item["stage"] for item in read_feed(run)["items"]}
+    assert {
+        "Masks",
+        "Texture",
+        "Fit",
+        "Check",
+        "Compare · fit",
+        "Object · fit",
+        "Build",
+    } <= stages, stages
     print("Browser smoke test passed")
 
 
