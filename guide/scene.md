@@ -36,7 +36,7 @@ Start from [the synthetic gallery](../examples/gallery.json) as a schema referen
 
 - `title` is display text. A positive `metersPerUnit` scales the GLB and ruler. Leave it absent when the scale is unknown. Uncalibrated GLB values then carry arbitrary scene units even though other software may interpret them as meters.
 - `objects` is a list of parts with unique string IDs. Every part gets its own visible mask, material and transform. An optional `group` string is for the audit. It does not merge masks or lock transforms.
-- `stops` gives label, position, yaw, pitch and optional vertical `fov` in degrees. Prefer a single, easily understood path at constant height. Let the viewer turn to inspect lateral details. Put original shooting positions in Compare rather than making users zigzag.
+- `roam` supplies the initial first-person view and walkable area. Put original shooting positions in Compare. A legacy `stops` list supplies only its first entry as a fallback spawn. Without either field the viewer starts in Model or Points.
 - `lights` takes point lights with position, color, intensity and falloff distance. `ambient`, `key`, `pointSize` and camera `near` are optional.
 - `compare` is an optional list of registered image names. Include diagnostic fit views as well as checks. If absent, up to 12 check views appear. Review evaluates all check views plus the named comparisons.
 
@@ -64,6 +64,28 @@ Each object accepts `position`, `rotation` (X,Y,Z values applied in YXZ order), 
 ```
 
 The panel must be just in front of its physical backing, far enough to avoid coplanar depth flicker. Attach a thin side strip if necessary. A tiny label, its host appliance, an adjacent cup, and the rear wall must remain distinct. Provide `useBake: false` to reject a particular map.
+
+## Free roam
+
+```json
+{
+  "roam": {
+    "position": [0, 1.52, 2.45],
+    "yaw": 0,
+    "pitch": -0.16,
+    "fov": 68,
+    "speed": 1.5,
+    "height": [0.44, 2.28],
+    "radius": 0.18,
+    "bounds": [-2.45, -2.95, 2.45, 3],
+    "obstacles": [[-1.53, -2.26, -0.67, -1.42], [1.015, -0.705, 2.165, 1.145]]
+  }
+}
+```
+
+Position uses XYZ, yaw and pitch use radians, vertical FOV uses degrees and speed uses scene units per second. Bounds and each obstacle are rectangles ordered `[minX, minZ, maxX, maxZ]`. The map shows these footprints, the observer and the camera heading. Bounds also constrain movement. Omitting bounds removes both the outer constraint and the map. Omitting obstacles allows walking through geometry. Check that the initial position clears every solid by at least the positive camera radius.
+
+The starter supports a single floor with a movable eye height. Q and E move within the two Y limits. Obstacles block horizontal travel at every height. For stairs, unusual floor plans or walkable ramps, adapt `viewer/navigation.js` to the scene. The orbit pivot in Model and Points can pass through geometry for detailed inspection. Mode changes preserve the previous viewpoint, and reset applies only to the active mode.
 
 ## Modeling beyond boxes
 

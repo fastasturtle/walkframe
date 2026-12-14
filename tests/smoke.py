@@ -36,7 +36,13 @@ def smoke(run):
                 "unlit": True,
             },
         ],
-        "stops": [{"position": [x, 0, 0], "label": str(x)} for x in [-0.5, 0.5]],
+        "roam": {
+            "position": [-0.5, 0, 0],
+            "speed": 1.8,
+            "bounds": [-2, -2.8, 2, 2],
+            "obstacles": [[-0.2, -2.1, 0.2, -1.9]],
+            "radius": 0.12,
+        },
     }
     write(run / "scene.json", spec)
     cams = []
@@ -101,19 +107,52 @@ def smoke(run):
     assert all("delta" in row for row in read(passes / "0002/metrics.json")["views"])
     assert len(list((passes / "0002").glob("compare-*.png"))) == 2
     with browser(file) as p:
-        p.locator("#next").click()
-        assert "2 / 2" in p.locator("#place").inner_text()
+
+        def move(key):
+            p.keyboard.down(key)
+            p.wait_for_timeout(420)
+            p.keyboard.up(key)
+            p.wait_for_timeout(90)
+
+        def view():
+            return p.evaluate("walkframe.view()")
+
+        assert view()["mode"] == "walk"
+        move("w")
+        eye = view()["eye"]
+        assert eye[2] < -0.04
         p.locator("#compare").click()
         p.evaluate(
             "async()=>{await Promise.all(Array.from(document.images, i=>i.decode()))}"
         )
+        move("s")
+        assert view()["eye"] == eye
         p.locator("#after").click()
         p.locator("#exit").click()
         p.locator("#orbit").click()
+        start = view()
+        move("a")
+        end = view()
+        assert start["target"] != end["target"]
+
+        def offset(v):
+            return np.subtract(v["eye"], v["target"])
+
+        np.testing.assert_allclose(offset(start), offset(end), atol=1e-6)
         p.locator("#cloud").click()
+        p.locator("#orbit").click()
+        np.testing.assert_allclose(view()["target"], end["target"])
         p.locator("#walk").click()
         p.set_viewport_size({"width": 390, "height": 780})
-        p.locator("#prev").click()
+        assert view()["eye"] == eye
+        p.locator("#resetView").click()
+        assert view()["eye"] == [-0.5, 0, 0]
+        btn = p.locator('[data-move="KeyD"]').bounding_box()
+        p.mouse.move(btn["x"] + 9, btn["y"] + 9)
+        p.mouse.down()
+        p.wait_for_timeout(520)
+        p.mouse.up()
+        assert view()["eye"][0] > -0.48
         assert not p.evaluate("document.body.scrollWidth>innerWidth")
     glb = (run / "delivery/tour.glb").read_bytes()
     info = json.loads(glb[20 : 20 + int.from_bytes(glb[12:16], "little")])

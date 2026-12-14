@@ -12,7 +12,7 @@ Treat this as a checklist for your own work. Do not send it to the user as a que
 
 - Find at least two independent directions and a horizontal reference if available. Use a side wall, floor transition, counter edge, jamb or ceiling rail. Use the same axis rotation for every camera. Cross-check dimensions against more than one familiar object. Keep units arbitrary when the evidence is weak.
 - For repeatable features, mark corresponding corners at native resolution in several views. Use `fit`, inspect residuals, and constrain shared coordinates with robust least squares. For example, the bottom of a seated prop shares height with the top of its support. Keep the two horizontal position parameters free.
-- Choose one comfortable path at a constant human eye height. Avoid obstacles with a generous margin. Validate the swept segments between stops. Keep headings generally forward and let the user turn.
+- Choose a clear starting position at eye height. Define the walkable area and solid footprints, including furniture and walls. Test free movement both ways through narrow passages. Check that the orbit pivot moves independently of the first-person position.
 - Save the evolving geometry as an editable run-specific scene. Use loops for repeated parts, curved profiles for chairs, and real depth for recessed screens and shelves. For unusual architecture, extend the scene builder. A successful first pass already supports walking, turning around and looking at a scale-consistent shell.
 
 ## Fit appearance and detail

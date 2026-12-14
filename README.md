@@ -1,6 +1,6 @@
 # Walkframe
 
-An agent starter kit for turning ordinary RGB videos into an editable, textured 3D space and an offline, Street View–style walkthrough. One request triggers repeated visual review, scene-specific coding, material experiments and rerendering by the agent.
+An agent starter kit for turning ordinary RGB videos into an editable, textured 3D space and an offline, free-roaming first-person viewer. One request triggers repeated visual review, scene-specific coding, material experiments and rerendering by the agent.
 
 ## Give the agent a video
 
@@ -8,13 +8,13 @@ An agent starter kit for turning ordinary RGB videos into an editable, textured 
 2. Attach a clip, give its local path, or put clips in `input/`.
 3. Start the session. If the client requires a message, **“Go”** is enough.
 
-An agent that does not read repository instructions automatically can be pointed to `AGENTS.md`. The user does not need to specify a reconstruction technique, camera route, floor plan or dimensions. Files on disk alone do not start an agent.
+An agent that does not read repository instructions automatically can be pointed to `AGENTS.md`. The user does not need to specify a reconstruction technique, camera position, floor plan or dimensions. Files on disk alone do not start an agent.
 
 The agent authors the actual scene, inspects source frames and makes corrections. This repository provides tools for camera solving, geometry estimation, masked texturing, tests and packaging. It does not contain a pretrained video-to-room model. The intended quality is an ambitious target, and results depend on coverage, camera motion and agent capabilities.
 
 ## What you get
 
-- A standalone HTML file with walk stops, free look, a route map, orbit view, an optional point cloud, measurement and a source/render comparison slider.
+- A standalone HTML file with free movement, a live floor plan, an orbit view with a movable pivot, an optional point cloud, measurement and a source/render comparison slider.
 - An editable GLB with embedded textures and named parts.
 - A local working scene, calibration data, coverage masks, comparison images and a record of what was estimated.
 
@@ -32,7 +32,7 @@ cp examples/gallery.json runs/demo/scene.json
 python -m walkframe runs/demo build
 ```
 
-Open `runs/demo/delivery/tour.html`. The synthetic gallery demonstrates the scene API. Source comparisons and points become available with real cameras and images. Drag to look, scroll to zoom, use arrows to move, press **M** and select two surfaces to measure. Measurements are in scene units unless you supply a scale.
+Open `runs/demo/delivery/tour.html`. The synthetic gallery demonstrates the scene API. Source comparisons and points become available with real cameras and images. Hold **WASD** to move relative to your view, **Q/E** to lower or raise it and **Shift** to move faster. Drag to turn, scroll to zoom and use **←/→** to turn without a mouse. The on-screen keys also work by touch. In **Model** and **Points**, WASD moves the orbit center along with the camera. Each mode remembers its view. Use **↺** to reset the active mode. Press **M** and select two surfaces to measure. Measurements are in scene units unless you supply a scale.
 
 For manual setup, install `requirements.txt` in a virtual environment, run `npm ci`, and install a browser with `python -m playwright install chromium`. Set `WALKFRAME_CHANNEL=chromium` for Playwright's browser or `WALKFRAME_CHANNEL=chrome` for local Chrome. Once dependencies are installed, reconstruction and viewing run locally.
 

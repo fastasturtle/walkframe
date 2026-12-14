@@ -69,7 +69,7 @@
       background: #ffffff20;
     }
     button[aria-pressed="true"],
-    #next {
+    #controls button.held {
       background: #cffa75;
       color: #111a20;
       font-weight: 650;
@@ -77,12 +77,6 @@
     button:disabled {
       opacity: 0.42;
       cursor: default;
-    }
-    #place {
-      padding: 0 10px;
-      display: inline-block;
-      text-align: center;
-      min-width: 132px;
     }
     #tools {
       top: 80px;
@@ -201,31 +195,119 @@
       #tip {
         bottom: 175px;
       }
-      #place {
-        min-width: 90px;
-        max-width: 49vw;
-        text-overflow: ellipsis;
-        overflow: hidden;
+    }
+    #controls {
+      padding: 6px 9px;
+      gap: 5px;
+      user-select: none;
+      border-radius: 24px;
+    }
+    #controls button {
+      height: 35px;
+      width: 35px;
+      display: grid;
+      place-items: center;
+      touch-action: none;
+      padding: 0;
+      border: 1px solid #fff3;
+      background: #ffffff0b;
+      color: white;
+      border-radius: 12px;
+      font: 600 14px system-ui;
+    }
+    #controls button.held,
+    #controls button:active {
+      color: #142016;
+      background: #d4fc78;
+    }
+    #controls #resetView {
+      border-radius: 50%;
+      font: 21px system-ui;
+      color: #d4fc78;
+      margin-left: 4px;
+    }
+    #controls span {
+      padding: 0 7px;
+      font: 13px system-ui;
+    }
+    #focusMark {
+      pointer-events: none;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid white;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px #0006;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    #focusMark.active {
+      opacity: 0.94;
+    }
+    #focusMark::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      background: #d4fc78;
+      border-radius: 50%;
+    }
+    @media (max-width: 780px), (pointer: coarse) {
+      #controls span {
+        display: none;
+      }
+      #controls {
+        padding: 7px;
+        gap: 4px;
+      }
+      #controls button {
+        width: 40px;
+        height: 40px;
+      }
+    }
+    @media (max-width: 350px) {
+      #controls button {
+        width: 34px;
+        height: 36px;
+      }
+    }
+    #map {
+      pointer-events: none;
+    }
+    @media (max-width: 700px) {
+      #map {
+        bottom: 94px;
       }
     }
   </style>
   <body>
     <header class="bar"><strong id="title">Walkframe</strong></header>
     <nav class="bar">
-      <button id="walk">Walk</button><button id="orbit">Model</button
+      <button id="walk">First person</button><button id="orbit">Model</button
       ><button id="cloud">Points</button>
     </nav>
     <div class="bar" id="tools">
-      <button id="compare">Compare</button><button id="measure">Measure</button
-      ><button id="home">Reset</button>
+      <button id="compare">Compare</button><button id="measure">Measure</button>
     </div>
     <div class="bar" id="map">
-      <svg viewBox="0 0 128 128" aria-label="Route"></svg>
+      <svg viewBox="0 0 128 128" aria-label="Position and direction"></svg>
     </div>
-    <footer class="bar">
-      <button id="prev" aria-label="Previous">←</button><span id="place"></span
-      ><button id="next" aria-label="Next">→</button>
+    <div id="focusMark"></div>
+    <footer class="bar" id="controls">
+      <button data-move="KeyA" title="Left">A</button>
+      <button data-move="KeyW" title="Forward">W</button>
+      <button data-move="KeyS" title="Back">S</button>
+      <button data-move="KeyD" title="Right">D</button>
+      <span id="caption">Drag to look</span>
+      <button data-move="KeyQ" title="Lower">Q</button>
+      <button data-move="KeyE" title="Raise">E</button>
+      <button id="resetView" title="Reset view" aria-label="Reset view">
+        ↺
+      </button>
     </footer>
+
     <div id="tip" hidden></div>
     <dialog id="dialog">
       <div id="strip">

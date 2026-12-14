@@ -39,7 +39,7 @@ def bundle(run, survey=False, private=False):
     views = read(run / "cameras.json") if (run / "cameras.json").exists() else []
     cloud = read(run / "cloud.json") if (run / "cloud.json").exists() else []
     spec = (
-        {"title": "Camera survey", "objects": [], "stops": []}
+        {"title": "Camera survey", "objects": []}
         if survey
         else read(run / "scene.json")
     )

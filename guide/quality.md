@@ -24,7 +24,7 @@ When practical, test predicted displacements of tracked features across neighbor
 ## Submission checklist
 
 - Count major objects and small props across clips. Check per-object fit and inspect proposals for rests, gaps and accidental group membership.
-- Verify that route positions and interpolated camera paths stay clear. Home, previous, next, free look, zoom, model orbit, top-level comparisons and measure work on desktop and a phone-sized viewport.
+- Verify the spawn, sustained movement, diagonal speed, wall sliding, vertical clearance and stopping on key release. Test moving the orbit pivot, changing modes and resetting the view. Check zoom, comparisons, ruler and on-screen controls on desktop and a phone-sized viewport.
 - Check every embedded frame decodes and displays correctly. One previous version replaced a version string inside JPEG base64. Keep binary data out of text substitutions. Rebuild from source and compare embedded bytes if in doubt.
 - Test offline with network disabled. Inspect the exported GLB separately. Viewer effects such as live lights, reflected views and postprocessing may not transfer. Check triangle normals, bounds, materials, texture embedding and model scale.
 - Keep a short report of registered frames per clip, dropped intervals, validation split, data used to choose variants, measured errors and unresolved ambiguities. Label any calibration assumption. Put the best walkthrough link first.

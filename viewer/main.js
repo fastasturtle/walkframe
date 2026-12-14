@@ -1,3 +1,4 @@
+import { advance, canStand, direction, motionInput } from "./navigation.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
@@ -31,7 +32,7 @@ const decoded = Object.entries(textures).map(async ([id, url]) => {
 let root,
   points,
   mode = "walk",
-  stop = 0,
+  walkFov = 68,
   yaw = 0,
   pitch = 0,
   grab,
@@ -44,7 +45,11 @@ let bounds, center, radius, pointCenter, pointRadius;
 const aim = new T.Vector3(),
   caster = new T.Raycaster(),
   marks = new T.Group();
-const route = spec.stops || [];
+const spawn = spec.roam ?? spec.stops?.[0];
+const input = motionInput($("controls"));
+const viewpoints = new Map();
+let layout;
+
 scene.add(marks);
 function line(vertices, color, parent) {
   const obj = new T.Line(
@@ -155,57 +160,65 @@ function toggleMeasure(on = !measure) {
 function plan() {
   const svg = $("map").firstElementChild;
   svg.replaceChildren();
-  $("map").hidden = mode !== "walk";
-  if (mode !== "walk") return;
-  const x = route.map((p) => p.position[0]),
-    z = route.map((p) => p.position[2]);
-  const span = Math.max(
-    0.01,
-    Math.max(...x) - Math.min(...x),
-    Math.max(...z) - Math.min(...z),
-  );
-  const xy = route.map((_, i) => [
-    64 + ((x[i] - (Math.min(...x) + Math.max(...x)) / 2) * 106) / span,
-    64 + ((z[i] - (Math.min(...z) + Math.max(...z)) / 2) * 106) / span,
-  ]);
+  $("map").hidden = mode !== "walk" || !layout.bounds;
+  if ($("map").hidden) return;
+  const [x0, z0, x1, z1] = layout.bounds,
+    scale = 112 / Math.max(x1 - x0, z1 - z0);
+  const X = (x) => 64 + (x - (x0 + x1) / 2) * scale,
+    Z = (z) => 64 + (z - (z0 + z1) / 2) * scale;
   function add(tag, attrs) {
     const el = document.createElementNS(svg.namespaceURI, tag);
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
     svg.append(el);
     return el;
   }
-  add("polyline", {
-    points: xy.join(" "),
-    fill: "none",
-    stroke: "#9cacb5",
-    "stroke-dasharray": "4 3",
-    "stroke-width": 2,
+  function rect([x, z, u, v], fill) {
+    add("rect", {
+      x: X(x),
+      y: Z(z),
+      width: (u - x) * scale,
+      height: (v - z) * scale,
+      rx: 1,
+      fill,
+    });
+  }
+  rect(layout.bounds, "#3b474f");
+  for (const obstacle of layout.obstacles) rect(obstacle, "#859399");
+  const here = add("g", {});
+  const cone = add("path", {
+    d: "M0 0 L-11 -18 Q0 -23 11 -18 Z",
+    fill: "#cffa7570",
   });
-  xy.forEach(([cx, cy], i) => {
-    add("circle", {
-      cx,
-      cy,
-      r: i === stop ? 7 : 5,
-      fill: i === stop ? "#cffa75" : "#edf4fa",
-    }).onclick = () => jump(i);
-  });
+  here.append(cone, add("circle", { r: 4.7, fill: "#cffa75" }));
+  mark = () =>
+    here.setAttribute(
+      "transform",
+      "translate(" +
+        X(aim.x) +
+        " " +
+        Z(aim.z) +
+        ") rotate(" +
+        (yaw * 180) / Math.PI +
+        ")",
+    );
+  mark();
 }
-function jump(index) {
-  if (index < 0 || index >= route.length) return;
-  stop = index;
-  const dest = route[stop];
-  aim.fromArray(dest.position);
-  yaw = dest.yaw ?? 0;
-  pitch = dest.pitch ?? -0.1;
-  camera.fov = dest.fov ?? 68;
-  camera.updateProjectionMatrix();
-  $("place").textContent = stop + 1 + " / " + route.length + " · " + dest.label;
-  $("prev").disabled = !stop;
-  $("next").disabled = stop === route.length - 1;
-  plan();
+let mark = () => {};
+function resetWalk() {
+  aim.fromArray(spawn.position);
+  yaw = spawn.yaw ?? 0;
+  pitch = spawn.pitch ?? -0.1;
+  walkFov = spawn.fov ?? 68;
 }
-function select(m) {
+function select(m, reset = false) {
   if ($(m).disabled) return;
+  input.release();
+  grab = null;
+  if (controls.enabled && !reset)
+    viewpoints.set(mode, {
+      pos: camera.position.clone(),
+      target: controls.target.clone(),
+    });
   mode = m;
   version++;
   toggleMeasure(false);
@@ -216,39 +229,64 @@ function select(m) {
     $(k).setAttribute("aria-pressed", String(k === m));
   $("measure").disabled = points.visible;
   controls.enabled = m !== "walk";
-  $("prev").disabled = $("next").disabled = false;
   if (m === "walk") {
-    jump(stop);
+    if (reset) resetWalk();
     camera.position.copy(aim);
+    camera.fov = walkFov;
+    $("caption").textContent = "Move · Height";
   } else {
     const c = points.visible ? pointCenter : center,
       r = points.visible ? pointRadius : radius;
-    controls.target.copy(c);
+    const saved = !reset && viewpoints.get(m);
+    controls.target.copy(saved ? saved.target : c);
     camera.fov = 48;
-    camera.updateProjectionMatrix();
-    camera.position
-      .copy(c)
-      .add(
-        new T.Vector3(0.64, 0.86, 1)
-          .normalize()
-          .multiplyScalar((r * 1.35) / Math.min(1, camera.aspect)),
-      );
+    if (saved) camera.position.copy(saved.pos);
+    else
+      camera.position
+        .copy(c)
+        .add(
+          new T.Vector3(0.64, 0.86, 1)
+            .normalize()
+            .multiplyScalar((r * 1.35) / Math.min(1, camera.aspect)),
+        );
+    controls.minDistance = r * 0.01;
+    controls.maxDistance = r * 6;
     controls.update();
-    $("place").textContent = points.visible
-      ? cloud.length + " points"
-      : "Orbit";
+    $("caption").textContent = "Move pivot · Height";
   }
+  camera.updateProjectionMatrix();
   plan();
 }
-function step(n) {
-  if (mode === "walk") jump(stop + n);
-  else {
-    const p = camera.position
-      .sub(controls.target)
-      .applyAxisAngle(new T.Vector3(0, 1, 0), n * 0.27);
-    p.add(controls.target);
-    controls.update();
+function move(dt) {
+  const { forward, right, turn, lift, fast } = input.read();
+  const pan = mode !== "walk";
+  $("focusMark").classList.toggle(
+    "active",
+    pan && !measure && !!(grab || forward || right || lift),
+  );
+  if (!forward && !right && !turn && !lift) return;
+  const distance =
+    dt *
+    (fast ? 2 : 1) *
+    (pan ? camera.position.distanceTo(controls.target) * 0.38 : layout.speed);
+  if (!pan) {
+    yaw += turn * dt * 1.72;
+    const [dx, dz] = direction(yaw, forward, right, distance);
+    advance(aim, dx, dz, layout);
+    aim.y = T.MathUtils.clamp(aim.y + lift * distance * 0.6, ...layout.height);
+    return;
   }
+  const offset = camera.position.clone().sub(controls.target);
+  offset.applyAxisAngle(new T.Vector3(0, 1, 0), -turn * dt * 1.72);
+  const [dx, dz] = direction(
+    Math.atan2(-offset.x, offset.z),
+    forward,
+    right,
+    distance,
+  );
+  controls.target.add(new T.Vector3(dx, lift * distance * 0.6, dz));
+  camera.position.copy(controls.target).add(offset);
+  controls.update();
 }
 function click(e) {
   caster.setFromCamera(
@@ -282,11 +320,11 @@ function click(e) {
   marks.add(dot);
 }
 canvas.onpointerdown = (e) => {
-  grab = { x: e.clientX, y: e.clientY, dy: pitch, dx: yaw };
+  grab = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: pitch, dx: yaw };
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
-  if (!grab || mode !== "walk") return;
+  if (!grab || e.pointerId !== grab.id || mode !== "walk") return;
   yaw = grab.dx - (e.clientX - grab.x) * 0.0045;
   pitch = T.MathUtils.clamp(
     grab.dy + (e.clientY - grab.y) * 0.0045,
@@ -302,7 +340,11 @@ canvas.onpointerup = (e) => {
 canvas.onpointercancel = () => (grab = null);
 canvas.addEventListener("wheel", (e) => {
   if (mode === "walk") {
-    camera.fov = T.MathUtils.clamp(camera.fov + e.deltaY * 0.06, 30, 102);
+    walkFov = camera.fov = T.MathUtils.clamp(
+      camera.fov + e.deltaY * 0.06,
+      30,
+      102,
+    );
     camera.updateProjectionMatrix();
   }
 });
@@ -380,6 +422,7 @@ function imageFromView(view, mask = false) {
 }
 function compare(i) {
   if (!refs.length) return;
+  input.release();
   ref = (i + refs.length) % refs.length;
   const v = refs[ref],
     w = Math.min(innerWidth * 0.87, (innerHeight * 0.71 * v.w) / v.h, 850);
@@ -419,15 +462,35 @@ function main() {
   camera.near = spec.near ?? Math.min(0.01, radius * 0.0008);
   camera.far = Math.max(100, 50 * radius, (pointRadius || 0) * 100);
   $("title").textContent = document.title = spec.title || "Walkframe";
-  $("walk").disabled = !route.length || !root.children.length;
+  const unit = spec.metersPerUnit ? 1 / spec.metersPerUnit : radius / 8;
+  if (spawn) {
+    layout = {
+      bounds: spawn.bounds,
+      obstacles: spawn.obstacles ?? [],
+      radius: spawn.radius ?? 0.16 * unit,
+      height: spawn.height ?? [
+        spawn.position[1] - 0.65 * unit,
+        spawn.position[1] + 0.45 * unit,
+      ],
+      speed: spawn.speed ?? 1.4 * unit,
+    };
+    resetWalk();
+    if (
+      !canStand(aim.x, aim.z, layout) ||
+      layout.radius <= 0 ||
+      layout.speed <= 0 ||
+      aim.y < layout.height[0] ||
+      aim.y > layout.height[1]
+    )
+      throw Error("Check roam spawn, bounds, height, speed and radius");
+  }
+  $("walk").disabled = !spawn || !root.children.length;
   $("orbit").disabled = !root.children.length;
   $("cloud").disabled = !pointCenter;
   $("compare").disabled = !refs.length || !root.children.length;
   for (const k of ["walk", "orbit", "cloud"]) $(k).onclick = () => select(k);
-  $("prev").onclick = () => step(-1);
-  $("next").onclick = () => step(1);
   $("measure").onclick = () => toggleMeasure();
-  $("home").onclick = () => select(mode);
+  $("resetView").onclick = () => select(mode, true);
   $("slide").oninput = slide;
   $("exit").onclick = () => $("dialog").close();
   $("after").onclick = () => compare(ref + 1);
@@ -442,8 +505,7 @@ function main() {
   };
   window.onkeydown = (e) => {
     if ($("dialog").open || e.target.type === "range") return;
-    if (["ArrowRight", "ArrowUp", "w"].includes(e.key)) step(1);
-    if (["ArrowLeft", "ArrowDown", "s"].includes(e.key)) step(-1);
+
     if (e.key === "m" && mode !== "cloud") toggleMeasure();
     if (e.key === "Escape") toggleMeasure(false);
   };
@@ -456,8 +518,14 @@ function main() {
     requestAnimationFrame(draw);
     const dt = Math.min(0.1, (t - last) * 0.001);
     last = t;
+    if ($("dialog").open) {
+      input.release();
+      return;
+    }
+    move(dt);
     if (mode === "walk") {
-      camera.position.lerp(aim, 1 - Math.exp(-9 * dt));
+      camera.position.copy(aim);
+      mark();
       camera.rotation.set(pitch, -yaw, 0, "YXZ");
     }
     camera.updateMatrixWorld();
@@ -469,11 +537,7 @@ function main() {
       a?.x,
       b?.x,
     ].join(",");
-    if (
-      key !== state ||
-      (camera.position.distanceTo(aim) > 0.001 && mode === "walk") ||
-      measure
-    ) {
+    if (key !== state || measure) {
       renderer.render(scene, camera);
       state = key;
     }
@@ -484,7 +548,11 @@ function main() {
     glb,
     compare,
     select,
-    jump,
+    view: () => ({
+      mode,
+      eye: camera.position.toArray(),
+      target: mode === "walk" ? null : controls.target.toArray(),
+    }),
   };
   draw(0);
 }

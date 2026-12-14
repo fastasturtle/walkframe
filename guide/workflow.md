@@ -59,7 +59,7 @@ python -m walkframe "$R" build
 python -m walkframe "$R" review
 ```
 
-Open the HTML, visit every stop, turn toward the original camera, then look back. Check the GLB in a separate viewer when available. Run [quality checks](quality.md) before delivering. If a browser cannot be installed, `build --html-only` can still emit the viewer. Explain what you could not verify.
+Open the HTML and freely explore from the spawn to every accessible area. Turn toward the original camera, then look back. Check the GLB in a separate viewer when available. Run [quality checks](quality.md) before delivering. If a browser cannot be installed, `build --html-only` can still emit the viewer. Explain what you could not verify.
 
 ## Run files
 
