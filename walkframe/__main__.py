@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .baking import bake, review
 from .cameras import export, extract, read, solve, write
+from .competition import compare
 from .geometry import fit_landmarks
 from .probe import probe
 from .publish import build
@@ -56,7 +57,17 @@ def main():
     plane = sub.add_parser("sweep")
     plane.add_argument("panel")
     plane.add_argument("--span", required=True, type=float)
-    sub.add_parser("review")
+    visual = sub.add_parser("review")
+    visual.add_argument(
+        "--fit-views",
+        type=int,
+        default=12,
+        help="extra fitting frames across the capture",
+    )
+    contest = sub.add_parser("compete")
+    contest.add_argument("group")
+    contest.add_argument("passes", type=int, nargs="+")
+    contest.add_argument("--checks", action="store_true")
     args = parser.parse_args()
     run = args.run
     if args.action == "extract":
@@ -86,8 +97,10 @@ def main():
         probe(run, args.limit)
     elif args.action == "sweep":
         sweep(run, args.panel, args.span)
+    elif args.action == "compete":
+        compare(run, args.group, args.passes, args.checks)
     elif args.action == "review":
-        review(run)
+        review(run, args.fit_views)
 
 
 if __name__ == "__main__":

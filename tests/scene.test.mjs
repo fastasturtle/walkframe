@@ -50,3 +50,49 @@ test("panel ownership and bounds", () => {
     [1, 2, 0],
   ]);
 });
+
+test("custom surfaces keep instance ownership and reject broken faces", () => {
+  const part = {
+    id: "shell",
+    group: "unit-1",
+    kind: "mesh",
+    vertices: [
+      [0, 0, 0],
+      [1, 0, 0],
+      [0, 2, 0],
+      [1, 2, 0.4],
+    ],
+    triangles: [
+      [0, 1, 2],
+      [1, 3, 2],
+    ],
+  };
+  const make = (extra) => createScene({ objects: [{ ...part, ...extra }] }, {});
+  const result = make({ position: [1, 0, 0] });
+  assert.equal(inventory(result)[0].group, "unit-1");
+  assert.equal(inventory(result)[0].bounds[1][0], 2);
+  assert.equal(result.children[0].geometry.attributes.normal.count, 4);
+  assert.equal(
+    make({
+      uv: [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ],
+    }).children[0].geometry.attributes.uv.count,
+    4,
+  );
+  for (const bad of [
+    { triangles: [[0, 1, 4]] },
+    { vertices: [[0, 0, Infinity]] },
+    { uv: [[0, 1]] },
+    { normals: [[0, 0, 1]] },
+  ]) {
+    assert.throws(() => make(bad), /Invalid mesh/);
+  }
+  assert.throws(
+    () => createScene({ objects: [part] }, { shell: new T.Texture() }),
+    /UVs/,
+  );
+});

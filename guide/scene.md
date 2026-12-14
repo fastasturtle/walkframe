@@ -38,7 +38,7 @@ Start from [the synthetic gallery](../examples/gallery.json) as a schema referen
 - `objects` is a list of parts with unique string IDs. Every part gets its own visible mask, material and transform. An optional `group` string is for the audit. It does not merge masks or lock transforms.
 - `roam` supplies the initial first-person view and walkable area. Put original shooting positions in Compare. A legacy `stops` list supplies only its first entry as a fallback spawn. Without either field the viewer starts in Model or Points.
 - `lights` takes point lights with position, color, intensity and falloff distance. `ambient`, `key`, `pointSize` and camera `near` are optional.
-- `compare` is an optional list of registered image names. Include diagnostic fit views as well as checks. If absent, up to 12 check views appear. Review evaluates all check views plus the named comparisons.
+- `compare` is an optional list of registered image names. Include diagnostic fit views as well as checks. If absent, up to 12 check views appear. Review also samples fitting frames and excludes skipped frames.
 
 | Kind | Geometry |
 | --- | --- |
@@ -46,7 +46,10 @@ Start from [the synthetic gallery](../examples/gallery.json) as a schema referen
 | sphere | radius, then optional nonuniform scale |
 | cylinder | top radius, optional bottom radius, height, Y axis |
 | tube | path of 3D points plus radius |
+| mesh | Indexed triangles with local 3D vertices, optional per-vertex normals and UVs |
 | panel | four world corners in the same order as marks |
+
+For `mesh`, supply `vertices` as XYZ triples and `triangles` as triples of zero-based vertex indices. Use consistent winding. Supply `uv` pairs for textured meshes and optional `normals` triples, one per vertex. Split vertices at UV seams or sharp creases. The viewer computes smooth normals if omitted. The same triangles drive rendering, IDs, picking and GLB export. Panel baking still requires a panel. Use a local generator for [competing constructions](construction.md) and keep its inputs under the run.
 
 Each object accepts `position`, `rotation` (X,Y,Z values applied in YXZ order), `scale`, `color`, `metalness`, `roughness`, `texture` (relative path inside the run), `unlit`, `shadow` and `roof`. Roof parts disappear in orbit and do not cast the directional shadow. A textured panel defaults to unlit. Leave its tint white unless deliberate. Keep baked panels in world coordinates without extra transforms.
 

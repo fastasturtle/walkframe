@@ -11,7 +11,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from walkframe.baking import bake, raster, review
 from walkframe.cameras import read, write
-from walkframe.publish import browser, build
+from walkframe.competition import compare
+from walkframe.publish import browser, build, geometry_digest
 
 
 def smoke(run):
@@ -94,18 +95,47 @@ def smoke(run):
     assert tex[:, :, 2].mean() < 110
     assert (tex[:, :, 2].astype(float) - tex[:, :, 1]).max() < 80
     build(run)
-    review(run)
-    assert len(read(run / "review/metrics.json")["views"]) == 2
+    review(run, fit_views=2)
+    assert len(read(run / "review/metrics.json")["views"]) == 4
+    objroot = run / "passes/0001/objects"
+    queue = read(objroot / "index.json")
+    assert queue["frames"] == {"fit": 2, "check": 2}
+    assert {q["group"] for q in queue["objects"]} == {"sign", "foreground"}
+    for record in queue["objects"]:
+        for split in ("fit", "check"):
+            assert cv.imread(str(objroot / record[split + "_sheet"])) is not None
+    glb = (run / "delivery/tour.glb").read_bytes()
+    info = json.loads(glb[20 : 20 + int.from_bytes(glb[12:16], "little")])
+    assert len(info["meshes"]) == 2 and info["images"][0].get("bufferView") is not None
     # Change one object and keep the comparison poses fixed.
-    spec["objects"][1]["color"] = "#1111fa"
+    spec["objects"][1].update(
+        color="#1111fa",
+        kind="mesh",
+        vertices=[
+            [-0.14, -0.65, 0.075],
+            [0.14, -0.65, 0.075],
+            [-0.14, 0.65, 0.075],
+            [0.14, 0.65, 0.075],
+        ],
+        triangles=[[0, 1, 2], [2, 1, 3]],
+    )
     write(run / "scene.json", spec)
-    build(run, html_only=True)
-    review(run)
+    try:
+        review(run, fit_views=2)
+    except ValueError as exc:
+        assert "Rebuild" in str(exc)
+    else:
+        raise AssertionError("Review accepted stale geometry")
+    build(run)
+    review(run, fit_views=2)
     passes = run / "passes"
     assert read(passes / "0001/scene.json")["objects"][1]["color"] == "#fa1111"
     assert read(passes / "0002/metrics.json")["previous"] == "0001"
     assert all("delta" in row for row in read(passes / "0002/metrics.json")["views"])
-    assert len(list((passes / "0002").glob("compare-*.png"))) == 2
+    assert len(list((passes / "0002").glob("compare-*.png"))) == 4
+    contest = compare(run, "foreground", [1, 2], True)
+    assert len(contest["fit"]["views"]) == 2 and len(contest["check"]["views"]) == 2
+    assert len(list((run / "comparisons").glob("*/*.jpg"))) == 2
     with browser(file) as p:
 
         def move(key):
@@ -156,9 +186,13 @@ def smoke(run):
         assert not p.evaluate("document.body.scrollWidth>innerWidth")
     glb = (run / "delivery/tour.glb").read_bytes()
     info = json.loads(glb[20 : 20 + int.from_bytes(glb[12:16], "little")])
-    assert len(info["meshes"]) == 2 and info["images"][0].get("bufferView") is not None
+    assert len(info["meshes"]) == 2
+    assert (
+        info["accessors"][info["meshes"][1]["primitives"][0]["indices"]]["count"] == 6
+    )
     build(run, private=True, html_only=True)
     with browser(file) as p:
+        assert p.evaluate("walkframe.geometryDigest") == geometry_digest(run)
         assert p.locator("#compare").is_disabled()
         assert p.locator("#cloud").is_disabled()
     print("Browser smoke test passed")

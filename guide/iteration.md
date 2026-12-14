@@ -10,6 +10,10 @@ Given a video, move from general reconstruction to specific hypotheses about thi
 4. Rebuild dependent artifacts. Run `bake` whenever masks, baked maps or scene definitions have changed. Rebuild the HTML and GLB, then run `review`. Inspect the comparison strips yourself. A change to a source file alone has no effect on a previously built tour.
 5. Check scale, silhouettes, motion, materials and contacts. Inspect unaffected regions for regressions. Restore the best revision when a candidate fails. Choose the next defect or a different hypothesis and repeat within the same request.
 
+## When the shape is wrong
+
+Run [construction review](construction.md) on the first geometry pass and after each meaningful revision. Use the ranked object sheets to find failures inside a plausible outer silhouette. Fit parameters, then replace the builder if the shape family is wrong. Compare saved passes with `compete`. Record the reasons for keeping or rejecting each construction.
+
 ## Example decisions
 
 | Observation | Experiment to run | What would support the change |

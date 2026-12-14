@@ -5,7 +5,7 @@ import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { createScene, inventory, setView } from "./scene.js";
 
 const $ = (id) => document.getElementById(id);
-const { spec, textures, cloud, poses, refs } = JSON.parse(
+const { spec, textures, cloud, poses, refs, geometryDigest } = JSON.parse(
   $("data").textContent,
 );
 const renderer = new T.WebGLRenderer({ antialias: true });
@@ -543,6 +543,7 @@ function main() {
     }
   }
   window.walkframe = {
+    geometryDigest,
     inventory: () => inventory(root),
     imageFromView,
     glb,

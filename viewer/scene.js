@@ -25,6 +25,47 @@ export function geometry(o) {
         10,
         false,
       );
+    case "mesh": {
+      // Agent-authored indexed geometry, also used for ownership masks and export.
+      const { vertices, triangles, uv, normals } = o;
+      const valid = (rows, size, accepts) =>
+        Array.isArray(rows) &&
+        rows.length &&
+        rows.every(
+          (r) => Array.isArray(r) && r.length === size && r.every(accepts),
+        );
+      const finite = (x) =>
+        Number.isFinite(x) && Number.isFinite(Math.fround(x));
+      if (
+        !valid(vertices, 3, finite) ||
+        !valid(
+          triangles,
+          3,
+          (i) => Number.isInteger(i) && i >= 0 && i < vertices.length,
+        ) ||
+        triangles.some((t) => new Set(t).size !== 3)
+      ) {
+        throw Error("Invalid mesh vertices or triangles for " + o.id);
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute(
+        "position",
+        new T.Float32BufferAttribute(vertices.flat(), 3),
+      );
+      geo.setIndex(triangles.flat());
+      for (const [name, rows, size] of [
+        ["uv", uv, 2],
+        ["normal", normals, 3],
+      ]) {
+        if (rows === undefined) continue;
+        if (!valid(rows, size, finite) || rows.length !== vertices.length)
+          throw Error("Invalid mesh " + name + " for " + o.id);
+        geo.setAttribute(name, new T.Float32BufferAttribute(rows.flat(), size));
+      }
+      if (!normals) geo.computeVertexNormals();
+      else geo.normalizeNormals();
+      return geo;
+    }
     case "panel": {
       const geo = new T.BufferGeometry();
       geo.setAttribute(
@@ -53,6 +94,8 @@ export function createScene(spec, textures) {
       throw Error("Missing or duplicate object ID " + o.id);
     names.add(o.id);
     const map = textures[o.id] || null;
+    if (map && o.kind === "mesh" && !o.uv)
+      throw Error("Textured mesh needs UVs for " + o.id);
     const opt = { color: o.color ?? "#ffffff", map, side: T.DoubleSide };
     const material =
       (o.unlit ?? (o.kind === "panel" && !!map))

@@ -21,6 +21,8 @@ A successful result supports a new eye-level view with plausible parallax, hones
 
 When practical, test predicted displacements of tracked features across neighboring frames. Filter inconsistent forward/backward tracks. Compare the projected shift from model depth to the observed shift. For textured edges where depth is ambiguous, evaluate multiple parallax baselines.
 
+Review also measures object contours at native resolution. See [construction review](construction.md) for what the scores mean and when to change the builder.
+
 ## Submission checklist
 
 - Count major objects and small props across clips. Check per-object fit and inspect proposals for rests, gaps and accidental group membership.

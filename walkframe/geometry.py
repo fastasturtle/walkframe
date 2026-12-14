@@ -133,3 +133,69 @@ def audit(parts):
                         }
                     )
     return warnings
+
+
+def fit_construction(
+    views, marks, anchors, initial, bounds, *, prior_sigma=None, pixel_scale=2.0
+):
+    """Fit a run-local builder's shared parameters to named, visible 3D anchors.
+
+    anchors(x) returns a dict of {feature: world_xyz}. marks uses the point format
+    from marks.json. The builder owns physical constraints such as shared supports.
+    """
+    cameras = {v["name"]: v for v in views}
+    observations = []
+    for key, samples in marks.items():
+        for name, xy in samples.items():
+            cam = cameras[name]
+            if cam.get("check") or cam.get("skip"):
+                raise ValueError(f"{name} cannot be used for fitting")
+            if np.shape(xy) != (2,) or not np.isfinite(xy).all():
+                raise ValueError(f"Expected a visible point for {key} in {name}")
+            observations.append((key, cam, xy))
+    if len({v["name"] for _, v, _ in observations}) < 2:
+        raise ValueError("Choose at least two fit views")
+    initial = np.asarray(initial, dtype=float)
+    if prior_sigma is not None:
+        prior_sigma = np.asarray(prior_sigma, dtype=float)
+        if prior_sigma.shape != initial.shape or not np.all(
+            np.isfinite(prior_sigma) & (prior_sigma > 0)
+        ):
+            raise ValueError("Use a positive prior width per parameter")
+
+    def errors(x):
+        pts = anchors(x)
+        xyz = np.asarray([pts[k] for k, _, _ in observations])
+        if xyz.shape != (len(observations), 3) or not np.isfinite(xyz).all():
+            raise ValueError("Builder must return finite 3D anchors")
+        results = []
+        for point, (key, view, xy) in zip(xyz, observations):
+            u, v, z = project([point], view)[0]
+            if z <= 0:
+                raise ValueError(f"Anchor {key} behind camera. Narrow the bounds.")
+            results.append([u - xy[0], v - xy[1]])
+        return np.asarray(results)
+
+    def loss(x):
+        delta = errors(x).ravel()
+        if prior_sigma is None:
+            return delta
+        return np.r_[delta, pixel_scale * (x - initial) / prior_sigma]
+
+    result = least_squares(
+        loss, initial, bounds=bounds, loss="soft_l1", f_scale=pixel_scale, x_scale="jac"
+    )
+    if not result.success:
+        raise ValueError(result.message)
+    before = np.linalg.norm(errors(initial), axis=1)
+    after = np.linalg.norm(errors(result.x), axis=1)
+    return {
+        "parameters": result.x.tolist(),
+        "at_bound": np.flatnonzero(result.active_mask).tolist(),
+        "initial_median_px": float(np.median(before)),
+        "median_px": float(np.median(after)),
+        "residuals": [
+            {"feature": key, "view": v["name"], "px": float(err)}
+            for (key, v, _), err in zip(observations, after)
+        ],
+    }

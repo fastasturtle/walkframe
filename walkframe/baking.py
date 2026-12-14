@@ -7,6 +7,7 @@ import numpy as np
 
 from .cameras import read, write
 from .geometry import audit, project
+from .objects import ObjectReview
 from .passes import save_view, start_pass
 from .patches import gray, lowpass, merge
 from .publish import browser, bundle, geometry_digest, unpack
@@ -136,21 +137,38 @@ def score(real, model):
     }
 
 
-def review(run):
+def review(run, fit_views=12):
     views = read(run / "cameras.json")
     spec = read(run / "scene.json")
     chosen = set(spec.get("compare", []))
-    selected = [v for v in views if v["check"] or v["name"] in chosen]
+    eligible = [v for v in views if not v["check"] and not v.get("skip")]
+    if fit_views < 0:
+        raise ValueError("fit-views cannot be negative")
+    if eligible:
+        chosen.update(
+            eligible[i]["name"]
+            for i in np.linspace(
+                0, len(eligible) - 1, min(len(eligible), fit_views), dtype=int
+            )
+        )
+    selected = [
+        v for v in views if not v.get("skip") and (v["check"] or v["name"] in chosen)
+    ]
     if not selected:
         raise ValueError("Select compare frames or set check flags before starting.")
     out = run / "review"
     out.mkdir(exist_ok=True)
-    dest, prior, old = start_pass(run)
     report = []
     with browser(run / "delivery/tour.html") as page:
+        inventory = page.evaluate("walkframe.inventory()")
+        if page.evaluate("walkframe.geometryDigest") != geometry_digest(run):
+            raise ValueError("Rebuild before reviewing a different scene")
+        dest, prior, old = start_pass(run)
+        objects = ObjectReview(dest, inventory, prior)
         for v in selected:
             a = cv.imread(str(run / "rectified" / v["name"]))
             b = raster(page, v, False)
+            objects.add(v, a, b, raster(page, v, True))
             h, w = a.shape[:2]
             ratio = min(1.0, 640 / max(w, h))
             size = (round(w * ratio), round(h * ratio))
@@ -160,6 +178,13 @@ def review(run):
             )
             report.append(dict(name=v["name"], check=v["check"], **score(a, b)))
             save_view(dest, prior, old, v, a, b, report[-1])
+    ranked = objects.finish()
+    print(
+        "Inspect",
+        dest / "objects/review.md",
+        "first:",
+        [o["group"] for o in ranked[:5]],
+    )
     checks = [row for row in report if row["check"]]
     means = (
         {

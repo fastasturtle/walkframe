@@ -42,6 +42,7 @@ For manual setup, install `requirements.txt` in a virtual environment, run `npm 
 | --- | --- |
 | [First pass](guide/first-pass.md) | How an agent handles a bare video attachment |
 | [Iteration playbook](guide/iteration.md) | How the agent invents and verifies scene-specific improvements |
+| [Construction review](guide/construction.md) | Per-instance crops, structural changes, fitting and comparison across saved passes |
 | [Workflow](guide/workflow.md) | Commands and the agent's scene-building loop |
 | [Scene format](guide/scene.md) | Coordinate frames, independent parts and custom geometry |
 | [Appearance](guide/appearance.md) | Visibility masks, local registration, material detail and lighting |
@@ -56,6 +57,6 @@ npm test
 python tests/smoke.py
 ```
 
-The smoke test creates a temporary synthetic scene and checks foreground occlusion, texture isolation, comparison views, mobile navigation, a private build and GLB export. See `python -m walkframe RUN --help` for the CLI.
+The smoke test creates a temporary synthetic scene and checks foreground occlusion, texture isolation, stale geometry detection, per-instance comparisons across different builders, mobile navigation, a private build and GLB export. See `python -m walkframe RUN --help` for the CLI.
 
 You can replace any part of the starter. Keep a comparable baseline and show that the result improves on the actual footage.

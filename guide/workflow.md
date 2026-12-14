@@ -51,6 +51,8 @@ python -m walkframe "$R" sweep sign --span 0.08
 
 ## 4. Finish the job
 
+Review the [per-instance crops and construction alternatives](construction.md) before final texturing. Compare named groups across passes with `python -m walkframe "$R" compete GROUP 1 2 3`.
+
 Rebuild after every geometry change. Archive earlier candidate scenes and metrics under the run. Each review saves a numbered snapshot under `passes/` and refreshes `review/`. See [the iteration playbook](iteration.md).
 
 ```sh
@@ -71,4 +73,4 @@ Open the HTML and freely explore from the spawn to every accessible area. Turn t
 | `marks.json`, `landmarks.json`, `scene.json` | Agent observations, triangulation results and editable scene |
 | `inventory.json`, `audit.json`, `proposals.json`, `sweeps/` | Part bounds, structural warnings and alignment hypotheses |
 | `masks/`, `baked/` | Visible surface IDs, texture candidates and coverage |
-| `passes/`, `review/`, `delivery/` | Saved iterations, latest diagnostics and distributable artifacts |
+| `passes/`, `review/`, `comparisons/`, `delivery/` | Saved iterations, latest diagnostics, comparisons across builders and distributable artifacts |

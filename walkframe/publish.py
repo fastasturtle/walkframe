@@ -66,6 +66,8 @@ def bundle(run, survey=False, private=False):
             or o["id"] in ("__proto__", "constructor", "prototype")
         ):
             raise ValueError("Use nonempty, safe string IDs")
+        if "group" in o and (not isinstance(o["group"], str) or not o["group"].strip()):
+            raise ValueError("Use nonempty string group IDs")
         if o.get("texture"):
             textures[o["id"]] = uri(safe(run, o.pop("texture")))
         if o["id"] in report.get("maps", {}) and o.get("useBake", True):
@@ -84,6 +86,7 @@ def bundle(run, survey=False, private=False):
         spec.pop("compare", None)
     data = {
         "spec": spec,
+        "geometryDigest": digest,
         "textures": textures,
         "refs": refs,
         "cloud": [] if private else cloud,

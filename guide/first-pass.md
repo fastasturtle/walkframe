@@ -18,6 +18,7 @@ Treat this as a checklist for your own work. Do not send it to the user as a que
 ## Fit appearance and detail
 
 - Review matching rendered and real poses before texturing. Find systematic rotation or scale errors first. Look for large silhouette disagreement on each connected part. Do a second pass on small props cropped from the full frames.
+- Open each major instance’s fit sheet in the [construction review](construction.md). Trace its internal openings, seams and profile. Fit and compare competing builders for unresolved structural errors.
 - Pick a representative state for moving objects and displays. Inspect both sides of any opening. Model a handle in geometry only when a second view supports its depth. Never keep a duplicate handle in a photo underneath it.
 - Run the mask pass. Examine coverage, contact sheets of candidate textures and oblique views. Treat systematic drift as evidence against the current geometry. Where several depth planes fit, let them compete using disjoint views and run `sweep` on individual panels.
 - Adjust direct and ambient lighting with the raw observations. Work on one light state at a time. Compare dark corners, contact shadows, bright ceiling fixtures, exposure and specular highlights. Keep object-level lighting stable under a camera move.
