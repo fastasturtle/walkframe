@@ -85,17 +85,21 @@ def align(root):
     output = []
     with np.load(root / "tracks.npz") as tracks:
         for v, depth, mask in zip(views, relative, masks, strict=True):
-            rows = tracks[v["name"]]
+            rows = tracks.get(v["name"])
+            if rows is None:
+                output.append(None)
+                continue
             samples = depth_samples(v, rows, depth, mask)
             try:
                 output.append(calibrate(samples))
             except ValueError as exc:
-                raise ValueError(f"{v['name']}: {exc}") from exc
+                print(v["name"], "using masks only", exc)
+                output.append(None)
     (root / "calib.json").write_text(json.dumps(output, indent=2))
+    valid = [r["median_rel"] for r in output if r is not None]
     print(
-        len(output),
-        "frames, median control error",
-        np.median([r["median_rel"] for r in output]),
+        f"Calibrated {len(valid)}/{len(output)} frames. Median control error",
+        np.median(valid) if valid else "unavailable",
     )
 
 

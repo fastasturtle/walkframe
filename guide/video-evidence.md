@@ -1,9 +1,15 @@
-# Optional multiview fitting with SAM 2 and Video Depth Anything
+# Scene-wide fitting with SAM 2 and Video Depth Anything
 
-Use this experiment on an existing, calibrated reconstruction. Pick one short,
-continuous shot with useful parallax and inspect the original footage. The
-outputs are masks, scale-aligned camera depth and a bounded mesh proposal.
-The standard reconstruction workflow has no dependency on either model.
+After a calibrated baseline exists, cover the whole place in short, overlapping shots. These models supply independent masks and relative depth from local RGB images. The agent links them to mesh instances, supplies scene-specific constraints and tests proposals. No pretrained geometry weights or extra runtime requirements are bundled with the viewer.
+
+## Scene-wide loop
+
+1. **Freeze the baseline.** Save the exact viewer, model, textures, camera records, lighting states and relevant generator code. Define camera subsets for fitting, candidate selection and a final check. Prefer another clip or disjoint intervals for final checks. Save which frames were used for prompting. Models can share temporal context. Disclose it when reporting results.
+2. **Make a coverage list.** Include structural planes, repeated furniture, smaller props, attached details and high-impact areas without a proxy. Group parts by physical instance and by their support relationships. Mark every group as selected, retained or unsupported and give a reason. Keep the count of frames with usable evidence separate from the count of objects improved.
+3. **Run both models across the coverage list.** Process one continuous shot at a time. Choose informative RGB views and mark each instance yourself. Restart the tracker after occlusions or identity swaps. Include negative clicks through openings. Estimate and calibrate depth per frame. Inspect validation residuals, discard unreliable depth and continue using masks where possible. Publish example masks, depth and rejected fits to the local preview. Label predicted quantities.
+4. **Fit separately and test the assembly.** Use the three candidates below. Constrain support heights and contacts, and share a shape across repeated instances where warranted. Score visible regions at exactly the same poses. If the original and observed silhouettes have little overlap, a small local fit may be trapped. Check the identity, lens and camera first. Triangulate a few independent points for a new initialization. If this contradicts an enclosing plane, verify that plane from other angles before moving the object.
+5. **Accept cautiously.** Retain the baseline for insufficient evidence. Use the best supported construction in each region. Evaluate any single surface shared by multiple objects as one physical constraint. Inspect attached labels, opening boundaries, supports and shadows in a close view, an oblique view and a short camera sweep. A lower global error can conceal one broken feature.
+6. **Rebuild and compare.** Recalculate normals, depth and ID buffers, newly occluded surfaces, affected textures, lighting, shadows, bounds and navigation. Check the geometry separately at fixed lighting before any appearance correction. Then compare the complete versions. Preserve camera and lighting controls across the version toggle or paired views. Check the exported GLB separately. Keep measurements and source variants under the run.
 
 ## Local setup
 
@@ -85,7 +91,7 @@ Nonpositive inverse depth maps to NaN. Calibration uses registered sparse
 observations with small reprojection error away from depth and mask seams.
 Every fifth track ID is reserved for the median relative depth check.
 Inspect errors over time and by region. A small whole-frame error can hide
-object-specific bias. The script refuses frames with insufficient support.
+object-specific bias. A frame with insufficient support gets a null calibration entry. Omit its depth term and keep its mask if the mask is usable.
 
 ## Fit a candidate
 
@@ -113,7 +119,7 @@ basis = np.zeros((*vertices.shape, 2))
 basis[:, 0, 0] = basis[:, 2, 1] = 0.025
 fit_ids = [0, 2, 5, 7, 9]  # Replace after inspecting the masks and pose split.
 observations = [
-    (views[i], masks[i, 0], aligned_depth(relative[i], calibration[i]))
+    (views[i], masks[i, 0], aligned_depth(relative[i], calibration[i]) if calibration[i] else np.full(relative[i].shape, np.nan))
     for i in fit_ids if not views[i].get("check") and not views[i].get("skip")
 ]
 for label, weight in [("mask", 0), ("joint", 0.25)]:
@@ -137,3 +143,22 @@ Report silhouette overlap and RGB edge agreement separately, including the
 other shot. Adjacent frames share temporal context. Shared camera solves and
 SAM masks are approximate evidence. A manual [construction review](construction.md)
 and an offline [playback check](flight.md) are still useful.
+
+
+## Compare candidates per instance
+
+The high-level helper accepts an indexed world-space mesh, the deformation basis above and two disjoint lists of observations. Use a fresh view name per frame, even across clips. Each row has a camera `view`, a boolean `mask`, and optionally calibrated camera `depth` and `other_z`. Supply the rectified BGR `rgb` image in selection rows. Keep image sizes and pixel coordinates identical. Compute `other_z` from the rest of the scene **excluding the current assembly**. Use zero or infinity for uncovered pixels. Set a small positive tolerance in scene units only if there is measured depth noise. Strong occlusions warrant a new shot.
+
+```python
+from walkframe.selection import fit_candidates, validate_assembly
+
+candidates, report = fit_candidates(
+    vertices, faces, basis, fitting, validation, depth_weight=0.25
+)
+proposed = candidates[report["choice"]]
+validate_assembly(changed_or_checked_ids, attachments)
+```
+
+The helper compares the base mesh with a silhouette fit and, given sufficient aligned observations, a joint fit. It uses paired changes in mask IoU and distance to RGB edges. It penalizes inconsistent gains, meaningful regressions and disagreement with depth on matched views. The default thresholds are conservative heuristics. Record exceptions and inspect the images. With fewer than two fit views or three selection views it retains the baseline. Keep final check views out of both lists. A custom renderer can return camera Z and signed face IDs. Use a compiled rasterizer for large meshes.
+
+`attachments` is an agent-authored mapping from part IDs to the IDs of dependent parts. Include items that live under different scene parents. A curved object's print should share its UVs or follow its curvature. A cutout must follow its insert. Pass all transformed or deliberately verified fixed IDs to the helper. It flags missing relationships, but cannot prove that the surfaces still touch. Verify their actual geometry, seams, standoff and intersections. When replacing an assembly, hide every superseded mesh in the candidate only. Ensure old parts cannot be picked by the ruler or exported with the replacement.

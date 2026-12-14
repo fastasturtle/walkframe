@@ -50,6 +50,8 @@ python -m walkframe "$R" sweep sign --span 0.08
 
 `sweep` tests 31 positions along a panel normal. It scores normalized patch agreement on two distinct sets of cameras. A suggestion must improve over the initial position on both sets. Treat a null candidate as inconclusive. To accept a suggestion, add its vector to all four panel corners and adjust the backing object too. Check supports and collisions.
 
+Use the [scene-wide evidence loop](video-evidence.md#scene-wide-loop) on the registered footage. Save decisions per instance before applying lighting and texture changes.
+
 ## 4. Finish the job
 
 Review the [per-instance crops and construction alternatives](construction.md) before final texturing. Compare named groups across passes with `python -m walkframe "$R" compete GROUP 1 2 3`.

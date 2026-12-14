@@ -68,6 +68,10 @@ Open `comparisons/<passes>-<hash>/fit.jpg`. One column represents a frozen camer
 4. Pick a provisional winner using the fit evidence. Verify it and the baseline on additional angles with `compete seat-left 1 3 --checks` after the run argument. Inspect the separate check sheet in the directory ending in `-checks`. If a check informs another revision, call it a development view and reserve fresh checks when possible. Inspect adjacent frames, an oblique free-camera sweep and every repeated instance. Keep the existing builder if evidence is too weak. Describe mixed results.
 5. Restore the chosen **source** and parameters. Rebuild masks, textures, contacts, shadows, bounds and navigation obstacles as needed. Run `bake` for baked panels, a full `build`, and `review` again. Check the final GLB and walkthrough. Keep the short decision record with candidate code paths, pass numbers, failure cases and unresolved details. Move on to the next visible defect.
 
+## Check the entire assembly
+
+Before changing a silhouette, inspect the scene hierarchy and search neighboring surfaces for detached decals, wraps, glass, handles, supports, cutouts, liners and contact shadows. Include those relationships in the [instance comparison](video-evidence.md#compare-candidates-per-instance). Check attachment points in world space before and after the edit. Preserve the baseline on the other side of a toggle. A thin printed surface can intersect its parent even while the silhouette score improves. Zoom into internal edges from oblique directions and verify that the print moves with its underlying surface.
+
 ## Reading the numbers
 
 The fit priority weights disagreement by visible area and frequency. The mask comes from the current render. `visible_holes` counts enclosed regions in that mask, including possible occluders. The image edges can come from texture or shadow. No semantic ground truth is implied.

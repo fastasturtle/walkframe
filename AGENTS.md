@@ -44,6 +44,12 @@ Complete at least one visual diagnosis, intervention and rerender after the base
 - Deliver continuous first-person free roam. Choose an unobstructed spawn at human eye height and author bounds and obstacle footprints for the actual layout. Keep WASD movement relative to camera heading and allow height changes. In overview let WASD move the orbit target. Test sliding near walls, tight corners, clipping, touch controls and switching modes. Keep original capture poses in Compare. Do not constrain the viewer to a sequence of stops.
 - Validate on independent frames and compare to your own earlier passes. Keep improvements that help visually across views. Continue fixing high-impact errors within the same request. A survey, point cloud, stock scene, panorama or keyframe slideshow alone is insufficient.
 
+## Refine the whole scene from video evidence
+
+After establishing an editable baseline, run the [scene-wide evidence loop](guide/video-evidence.md#scene-wide-loop) on the major visible objects and surfaces in every area. Use SAM 2 masks and Video Depth Anything locally when feasible. Choose the shots and prompts yourself. Check for model weights and compatible local environments. Keep large weights and media out of Git. Continue with the strongest available geometric cues if inference is unavailable and record the coverage gap.
+
+Freeze the baseline and camera split. Compare the baseline, a mask fit and a mask-plus-depth fit per instance on separate selection views. Keep each improvement only after visual review of other angles, internal details and attachments. A bad mask, drifting depth, inconsistent gains or incompatible contacts are reasons to try a different representation or retain that part of the baseline. Rebuild dependent geometry, masks, texture projections, shading and contact shadows. Inspect the assembled result in motion. Keep the prior version available for same-camera comparison.
+
 ## Own the quality decision
 
 Do the review a demanding first-time visitor would do before calling the result ready. Independently inspect layout and shape, surface detail, lighting and motion. The weakest visually important area determines the next experiment. Several passes on one area leave the others untested. Use [the review protocol](guide/quality.md#choose-the-next-experiment) to identify omissions, compare a focused alternative, and verify whether the fix holds up across angles. Do this before the user has to request a closer look. Keep the report brief. If an issue remains, explain the evidence and limitation.

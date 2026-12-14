@@ -46,7 +46,7 @@ For manual setup, install `requirements.txt` in a virtual environment, run `npm 
 | [First pass](guide/first-pass.md) | How an agent handles a bare video attachment |
 | [Iteration playbook](guide/iteration.md) | How the agent invents and verifies scene-specific improvements |
 | [Construction review](guide/construction.md) | Per-instance crops, structural changes, fitting and comparison across saved passes |
-| [SAM 2 and video depth](guide/video-evidence.md) | Optional local mask tracking, depth alignment and mesh fitting |
+| [SAM 2 and video depth](guide/video-evidence.md) | Scene-wide local mask tracking, depth alignment, attachment checks and per-instance selection |
 | [Workflow](guide/workflow.md) | Commands and the agent's scene-building loop |
 | [Scene format](guide/scene.md) | Coordinate frames, independent parts and custom geometry |
 | [Appearance](guide/appearance.md) | Visibility masks, local registration, material detail and lighting |

@@ -1,6 +1,6 @@
 # Nine experiments for a more faithful walkthrough
 
-These are research directions for future passes. The first two are available as [optional viewer effects](flight.md) and disabled by default. The other directions remain experiments. Pick one visible failure and run a controlled comparison. Keep the references and cameras fixed. Save the original, the candidate and a diagnostic image to [History](preview.md). Review additional views and a slow camera move before keeping a change.
+These are research directions for future passes. The first two are available as [optional viewer effects](flight.md) and disabled by default. Independent silhouettes and depth are also supported through the [scene-wide evidence loop](video-evidence.md). Treat the remaining directions as experiments. Pick one visible failure and run a controlled comparison. Keep the references and cameras fixed. Save the original, the candidate and a diagnostic image to [History](preview.md). Review additional views and a slow camera move before keeping a change.
 
 ## Keep the scene and textures fixed
 
