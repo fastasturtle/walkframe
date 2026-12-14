@@ -8,7 +8,7 @@ from pathlib import Path
 import cv2 as cv
 import numpy as np
 
-from .illustrations import cloud, matches
+from .illustrations import cloud, matches, plan
 from .preview import broadcast, status
 
 
@@ -337,4 +337,12 @@ def export(run, component, scale, yaw, up, origin):
     print(
         f"Registered {len(views)} of {len(meta)} frames, {len(points)} filtered points. Check the provisional axes and scale."
     )
+    if points:
+        broadcast(
+            run,
+            lambda: plan(points, views),
+            "Looking down on the reconstruction",
+            "Camera paths",
+            "Point color shows height. Fans mark sampled camera directions.",
+        )
     print("Selected component", component)

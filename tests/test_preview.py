@@ -9,8 +9,16 @@ import cv2 as cv
 import numpy as np
 
 from walkframe.cameras import sheets
-from walkframe.illustrations import cloud, ownership, sweep_chart
+from walkframe.illustrations import (
+    boundaries,
+    cloud,
+    depth_colors,
+    ownership,
+    plan,
+    sweep_chart,
+)
 from walkframe.preview import active, broadcast, finish, post, read_feed, start, status
+from walkframe.visuals import montage
 
 
 class PreviewTests(unittest.TestCase):
@@ -53,6 +61,37 @@ class PreviewTests(unittest.TestCase):
             post(run, original, "Too late")
         start(run)
         self.assertEqual(len(read_feed(run)["items"]), 3)
+
+    def test_repeated_auto_posts_and_explicit_choice(self):
+        run = self.run_dir
+        start(run)
+        broadcast(run, self.img, "A", "Texture")
+        broadcast(run, self.img + 1, "Almost identical", "Texture")
+        broadcast(run, 255 - self.img, "B", "Texture")
+        broadcast(run, self.img // 2, "C", "Texture")
+        broadcast(run, self.img // 4, "D", "Texture")
+        self.assertEqual(
+            [x["caption"] for x in read_feed(run)["items"]], ["A", "B", "C"]
+        )
+        post(run, self.img // 4, "Explicit", "Texture")
+        broadcast(run, self.img, "Wire", "Wireframe")
+        self.assertEqual(len(read_feed(run)["items"]), 5)
+
+    def test_explanatory_views(self):
+        a = np.array([[0, 0.3, 1], [1, 0.5, 2], [2, 1, 1.0]])
+        v = {"position": [0.0, 1.0, 0.0], "R": np.eye(3), "w": 64, "f": 42, "clip": 0}
+        self.assertEqual(plan(a, [v]).shape, (990, 1600, 3))
+        m = np.zeros(self.img.shape[:2], np.uint16)
+        m[10:30, 10:60] = 321
+        edges = boundaries(self.img, m)
+        self.assertFalse(np.array_equal(edges[10, 12], edges[1, 2]))
+        packed = np.array(
+            [[[255, 0, 0], [255, 5, 125], [255, 255, 255], [0, 0, 0]]], np.uint8
+        )
+        depth = depth_colors(packed, 0.05, 30)
+        self.assertGreater(depth[0, 0].mean(), depth[0, 2].mean())
+        self.assertEqual(len(np.unique(depth.reshape(-1, 3), axis=0)), 4)
+        self.assertEqual(montage([edges] * 4).shape, (128, 160, 3))
 
     def test_parallel_writers(self):
         run = self.run_dir

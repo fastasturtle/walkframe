@@ -27,6 +27,13 @@ def main():
         "status", help="Update the preview during a longer calculation"
     )
     note.add_argument("text")
+    visual = sub.add_parser(
+        "illustrate", help="Post a local construction view to the preview"
+    )
+    visual.add_argument(
+        "kind", choices=["plan", "edges", "wireframe", "depth", "normals", "layers"]
+    )
+    visual.add_argument("--frame", help="Optional fitting frame basename")
     clip = sub.add_parser("extract")
     clip.add_argument("paths", nargs="*", type=Path)
     clip.add_argument("--fps", type=float, default=8)
@@ -128,7 +135,11 @@ def reconstruct(args):
     from .sweep import sweep
 
     run = args.run
-    if args.action == "extract":
+    if args.action == "illustrate":
+        from .visuals import illustrate
+
+        illustrate(run, args.kind, args.frame)
+    elif args.action == "extract":
         paths = args.paths or sorted(
             p
             for p in Path("input").glob("*")

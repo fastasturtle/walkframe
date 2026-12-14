@@ -1,3 +1,4 @@
+import { illustrate } from "./illustrate.js";
 import { installFlight } from "./flight.js";
 import { advance, canStand, direction, motionInput } from "./navigation.js";
 import * as T from "three";
@@ -600,6 +601,7 @@ function main() {
     effects,
     inventory: () => inventory(root),
     imageFromView,
+    illustrate: (view, kind) => illustrate(renderer, root, camera, view, kind),
     glb,
     compare,
     select,

@@ -14,6 +14,7 @@ from walkframe.cameras import read, write
 from walkframe.competition import compare
 from walkframe.preview import read_feed, start
 from walkframe.publish import browser, build, geometry_digest
+from walkframe.visuals import layer
 
 
 def smoke(run):
@@ -81,6 +82,13 @@ def smoke(run):
     build(run, html_only=True)
     file = run / "delivery/tour.html"
     with browser(file) as p:
+        before = raster(p, cams[5], True)
+        color = raster(p, cams[5], False)
+        for style in ["depth", "wireframe", "normals"]:
+            image = layer(p, cams[5], style)
+            assert image.shape == color.shape and image.std() > 1
+        assert np.array_equal(before, raster(p, cams[5], True))
+        assert np.array_equal(color, raster(p, cams[5], False))
         for i, v in enumerate(cams):
             labels = raster(p, v, True)
             assert set(np.unique(labels)) == {0, 1, 2}
@@ -200,6 +208,11 @@ def smoke(run):
     stages = {item["stage"] for item in read_feed(run)["items"]}
     assert {
         "Masks",
+        "Wireframe",
+        "Depth",
+        "Contours",
+        "Construction",
+        "Normals",
         "Texture",
         "Fit",
         "Check",

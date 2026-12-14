@@ -24,11 +24,12 @@ def test_preview(root):
         post(run, img, "First")
         expect(page.locator("#mainImage")).to_have_js_property("naturalWidth", 340)
         post(run, 255 - img, "Second")
-        expect(page.locator("#caption")).to_have_text("Second")
-        page.keyboard.press("ArrowLeft")
-        page.locator("#plus").click()
         post(run, img, "Third")
         expect(page.locator("nav button")).to_have_count(3)
+        expect(page.locator("#caption")).to_have_text("Second", timeout=6000)
+        page.keyboard.press("ArrowLeft")
+        page.locator("#plus").click()
+        page.wait_for_timeout(2550)
         assert page.locator("#caption").inner_text() == "First"
         assert page.locator("#zoom").inner_text() == "150%"
         page.locator("#follow").click()

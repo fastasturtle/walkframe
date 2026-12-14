@@ -39,6 +39,30 @@ broadcast(run, lambda: draw_overlay(points), "Projected landmarks", "Alignment")
 
 These hooks have no access to the agent UI. A custom tool or a picture inspected outside the normal commands needs an explicit post. Use only the user's project images and intended work products. Keep unrelated inputs, account data and private instructions out of the feed. If the user opts out, skip preview startup and all manual posts.
 
+## Make the work enjoyable to watch
+
+Use the feed to show how the scene comes together. A visual can be worthwhile purely because it makes a surprising part of the process visible. Choose a few moments suited to this capture. Avoid a fixed sequence for every run. When the strip fills with similar tables or crops, switch scale or show the construction behind one of them.
+
+The camera export adds a height-colored plan and sampled viewing directions. Baking alternates representative ownership masks, visible triangles, rendered depth and boundaries. Successive reviews rotate through a layered view, camera-space normals and contour alignment. These extras run only with a live preview and fitting images where applicable. Geometry illustrations use a separate render scene and preserve the original materials, IDs and camera. Preview filtering skips closely similar consecutive automatic images of one stage and limits repetitive automatic bursts. Full diagnostic files and explicit posts remain available. Live playback briefly spaces out arrivals so a burst is easier to follow. Use the filmstrip to inspect everything at your own pace.
+
+For an extra moment between experiments, pick a fitting frame from `cameras.json`. The `plan` command works after camera export. Other modes require a current built viewer. Without `--frame` they choose a middle fitting view.
+
+```sh
+python -m walkframe "$R" illustrate plan
+python -m walkframe "$R" illustrate layers --frame c000_00000028.jpg
+```
+
+| Mode | What the viewer sees |
+| --- | --- |
+| `plan` | A point cloud seen from above with heights, trajectories and sampled view directions |
+| `wireframe` | The mesh triangles visible at that pose, with hidden edges suppressed |
+| `depth` | Camera-space depth of the rendered model on a relative color scale for this view |
+| `normals` | Different surface orientations encoded as color |
+| `edges` | Predicted visible boundaries laid over the actual video frame |
+| `layers` | Alignment, mesh, depth and final shading from one camera |
+
+Invent other visuals from the evidence. A section through a dense scan, two sight lines meeting at a landmark, a transparent exploded assembly, a map of which frames supplied texture detail or a before-and-after silhouette can make a long calculation easy to follow. Use a disposable view for exploded geometry. Explain what the colors or lines mean in one short caption. Never present invented intermediate states as measurements. Prefer inexpensive local renders. Do not start an expensive solve solely to fill the timeline.
+
 ## Controls and replay
 
 - Use the arrow keys, the filmstrip or a swipe to browse. Scroll over the main image or double-click to zoom. Drag to pan and press **0** to fit.

@@ -531,6 +531,9 @@
         live = true,
         done = false,
         playTimer,
+        liveTimer,
+        lastAdvance = 0,
+        received = false,
         scale = 1,
         tx = 0,
         ty = 0;
@@ -553,7 +556,9 @@
             ? "Jump to end"
             : "Replay"
           : live
-            ? "Live"
+            ? more
+              ? "Live +" + more
+              : "Live"
             : more
               ? "Latest +" + more
               : "Resume live";
@@ -566,7 +571,30 @@
               : "";
         $("follow").disabled = done && !list.length;
       }
+      // Space out bursts while letting a newly opened tab jump to the latest result.
+      function advanceLive() {
+        liveTimer = null;
+        if (!live || at >= list.length - 1) return;
+        // Bound catch-up time. All frames remain accessible in the filmstrip.
+        show(Math.max(at + 1, list.length - 4));
+        lastAdvance = performance.now();
+        if (at < list.length - 1) liveTimer = setTimeout(advanceLive, 2300);
+      }
+      function followFeed() {
+        if (!received) {
+          received = true;
+          show(list.length - 1);
+          if (list.length) lastAdvance = performance.now();
+        } else if (live && !liveTimer && at < list.length - 1) {
+          const wait =
+            at < 0 ? 0 : Math.max(0, lastAdvance + 2300 - performance.now());
+          if (wait === 0) advanceLive();
+          else liveTimer = setTimeout(advanceLive, wait);
+        }
+      }
       function stop() {
+        clearTimeout(liveTimer);
+        liveTimer = null;
         clearInterval(playTimer);
         playTimer = null;
       }
@@ -748,6 +776,7 @@
           controls();
         };
         window.resumePreview = () => {
+          followFeed();
           requestAnimationFrame(() => {
             move();
             strip.children[at]?.scrollIntoView({
@@ -790,7 +819,7 @@
           strip.append(tile);
         }
         list = data.items;
-        if (live || at < 0) show(list.length - 1);
+        followFeed();
         controls();
       };
       function poll() {

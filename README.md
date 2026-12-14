@@ -14,7 +14,7 @@ The agent authors the actual scene, inspects source frames and makes corrections
 
 ## What you get
 
-- A [live preview](guide/preview.md) at the start of the run. Follow new images, pause to zoom in or browse the history. Replay the process offline after the run ends.
+- A [live preview](guide/preview.md) at the start of the run. Follow camera paths, wireframes, depth maps and comparisons. Pause to zoom in or browse the history. Replay the process offline after the run ends.
 - A standalone HTML file with free movement, a live floor plan, an orbit view with a movable pivot, an optional point cloud, measurement and a source/render comparison slider.
 - A calibrated video and render comparison with playback, a draggable wipe and downloadable frame pairs when original footage and FFmpeg are available. Use **V** to open it.
 - An editable GLB with embedded textures and named parts.

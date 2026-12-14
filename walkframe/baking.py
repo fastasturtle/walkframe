@@ -13,6 +13,7 @@ from .passes import save_view, start_pass
 from .patches import gray, lowpass, merge
 from .preview import broadcast, status
 from .publish import browser, bundle, geometry_digest, unpack
+from .visuals import showcase
 
 
 def raster(page, v, mask, appearance=False):
@@ -91,13 +92,18 @@ def bake(run):
         write(run / "inventory.json", inv)
         write(run / "audit.json", audit(inv))
         eligible = [v for v in views if not v["check"] and not v.get("skip")]
-        checkpoints = set(
-            np.linspace(0, len(eligible) - 1, min(len(eligible), 4), dtype=int)
+        checkpoints = dict(
+            zip(
+                np.linspace(0, len(eligible) - 1, min(len(eligible), 4), dtype=int),
+                ("masks", "wireframe", "depth", "edges"),
+            )
         )
         for j, v in enumerate(eligible):
             labels = raster(page, v, True)
             np.save(folder / (v["name"] + ".npy"), labels)
-            if j in checkpoints:
+            if j in checkpoints and checkpoints[j] != "masks":
+                showcase(run, checkpoints[j], page, v, labels=labels)
+            elif j in checkpoints:
                 broadcast(
                     run,
                     lambda labels=labels: ownership(labels),
@@ -191,10 +197,16 @@ def review(run, fit_views=12):
         checkpoints = set(
             np.linspace(0, len(selected) - 1, min(len(selected), 6), dtype=int)
         )
+        fit = [v for v in selected if not v["check"]]
+        feature = fit[(len(fit) // 2 + int(dest.name) - 1) % len(fit)] if fit else None
         for j, v in enumerate(selected):
             a = cv.imread(str(run / "rectified" / v["name"]))
             b = raster(page, v, False)
-            objects.add(v, a, b, raster(page, v, True))
+            labels = raster(page, v, True)
+            objects.add(v, a, b, labels)
+            if v is feature:
+                style = ("layers", "normals", "edges")[(int(dest.name) - 1) % 3]
+                showcase(run, style, page, v, labels=labels, photo=a, render=b)
             h, w = a.shape[:2]
             ratio = min(1.0, 640 / max(w, h))
             size = (round(w * ratio), round(h * ratio))

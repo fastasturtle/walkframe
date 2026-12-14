@@ -15,6 +15,19 @@ A successful result supports a new eye-level view with plausible parallax, hones
 - Score the same frames again. Keep better geometry even if it requires a new material pass. Retain the old candidate for rollback. Stop when another pass brings no meaningful improvement or a real data limit prevents further verification.
 - Render novel paths in both directions. Check occlusion, shadow contact, door openings, turns, missing backs, sudden lighting changes, seams, support, duplicate features and the apparent scale of small items.
 
+## Choose the next experiment
+
+Before delivery, inspect the strongest and weakest views of the current build. Ask which visible mismatch a person familiar with the place would point to first. Check a close view, an oblique view and a short move through each important area. Give priority to features that occupy the viewer's attention or remain wrong across the walk. Include distinctive small features and things missing altogether. Objects absent from the model cannot appear in its ID masks.
+
+- **Layout and shape.** If several unrelated features drift together, check poses and intrinsics first. If one object drifts against its support, test its pose and depth. When local edges fit but the object still looks wrong, compare its construction and internal openings across angles.
+- **Surface detail.** Audit coverage using the area visible in representative camera views. Count what the final renderer actually displays, including shared, procedural, generated and image-derived materials. Inspect large untextured regions and reused generic surfaces. Distinguish an intentionally plain finish from a fallback. Check detail density at different distances. A successful bake may still be disabled or obscured in the viewer.
+- **Lighting.** Compare broad gradients, contact and cast shadows, reflections and contrast in corresponding regions before adding more fine detail. Compare lighting alternatives on the same poses with geometry and materials fixed. A bright source image can reflect camera exposure. Check multiple frames before changing surface color or light strength.
+- **Motion.** Walk beyond the original path. Check clearance, reachable space, thin structures, the back of objects and the stability of shading. Inspect the exported model as well as the rendered viewer.
+
+For each area, identify what already holds up, what needs an intervention and what lacks evidence. Put the worst actionable mismatch first. Make a change, compare the same crops, inspect a different angle and check for regressions elsewhere. Keep or revert the change before moving on. If a candidate helps one part and harms another, consider retaining only the useful portion. Preserve working versions in the run.
+
+Use fitting views for selection. Save an unseen interval for the last review when the footage allows it. Once a check guides a change it becomes development evidence. If no fresh views remain, say so. Record the main remaining defect and why further changes would be speculative or ineffective. A pass count, a large number of textured parts or an improving aggregate score alone cannot settle the delivery decision.
+
 ## Measurements
 
 `review` writes source on the left and render on the right, with a maximum long edge of 640 pixels. It reports mean absolute RGB error on an 8-bit scale, a symmetric average nearest-edge distance capped at 35 pixels, and a high-pass RGB residual RMSE after Gaussian blur subtraction. Lower scores are useful within one frozen comparison. They are sensitive to contrast and alignment. They cannot establish real-world dimensional accuracy. The latter metric differs from the original experiment's frequency-band analysis. Do not quote the old scores as thresholds on new scenes.

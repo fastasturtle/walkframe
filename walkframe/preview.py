@@ -155,11 +155,51 @@ def post(run, image, caption, stage="Review", detail=""):
     return _change(run, append)
 
 
+def _family(stage):
+    return stage.partition(" · ")[0]
+
+
+def _repeat(run, stage, image, items):
+    """Limit automatic bursts. Explicit agent posts and saved evidence stay intact."""
+    import cv2 as cv
+    import numpy as np
+
+    if not items:
+        return False
+    if len(items) >= 3 and all(
+        _family(i["stage"]) == _family(stage) for i in items[-3:]
+    ):
+        return True
+    if items[-1]["stage"] != stage:
+        return False
+    previous = items[-1]["thumb"]
+    if not re.fullmatch(r"[a-f0-9]{32}\.jpg", previous):
+        return False
+    thumb = cv.imread(str(_feed(run).parent / previous))
+    if thumb is None:
+        return False
+
+    def small(a):
+        return cv.resize(a, (32, 32), interpolation=cv.INTER_AREA)
+
+    return float(np.mean(cv.absdiff(small(thumb), small(image)))) < 3.0
+
+
 def broadcast(run, image, caption, stage="Review", detail=""):
     """Optional pipeline hook. A preview failure must not stop reconstruction."""
     try:
-        if active(run):
-            post(run, image() if callable(image) else image, caption, stage, detail)
+        if not _feed(run).is_file():
+            return
+        data = read_feed(run)
+        if data["done"]:
+            return
+        image = image() if callable(image) else image
+        if isinstance(image, (str, Path)):
+            import cv2 as cv
+
+            image = cv.imread(str(image), cv.IMREAD_COLOR)
+        if not _repeat(run, stage, image, data["items"]):
+            post(run, image, caption, stage, detail)
     except Exception as error:  # noqa: BLE001 - optional callback failures are isolated
         print("Preview skipped:", error)
 

@@ -156,3 +156,113 @@ def sweep_chart(proposal):
             cv.circle(canvas, pt, 7 if part["peak"] == i else 3, color, -1, cv.LINE_AA)
             prev = pt
     return canvas
+
+
+def plan(points, views):
+    """Top-down XZ projection. Color records height, fans use the camera heading."""
+    xyz = np.asarray(points, dtype=float)[:, :3]
+    xz = xyz[:, [0, 2]]
+    lo, hi = np.percentile(xz, [1, 99], axis=0)
+    # Use the long dimension along the horizontal axis without stretching the room.
+    turn = (hi - lo)[1] > (hi - lo)[0]
+    if turn:
+        xz = xz[:, ::-1] * [1, -1]
+        lo, hi = np.percentile(xz, [1, 99], axis=0)
+    scale = min(np.array([1420, 830]) / np.maximum(hi - lo, 1e-6))
+
+    def screen(p):
+        return np.rint((p - (hi + lo) / 2) * scale + [800, 475]).astype(np.int32)
+
+    out = np.full((990, 1600, 3), (29, 22, 16), np.uint8)
+    for i in range(0, 1600, 44):
+        cv.line(out, (i, 0), (i, 989), (39, 30, 23))
+        if i < 990:
+            cv.line(out, (0, i), (1599, i), (39, 30, 23))
+    xy = screen(xz)
+    low, high = np.percentile(xyz[:, 1], [1, 99])
+    t = np.clip((xyz[:, 1] - low) / max(high - low, 1e-6), 0, 1)
+    color = np.array([[184, 102, 57], [228, 206, 74], [138, 248, 203], [113, 193, 253]])
+    rgb = np.stack([np.interp(t, np.linspace(0, 1, 4), c) for c in color.T], axis=1)
+    keep = (xy[:, 0] > 3) & (xy[:, 0] < 1597) & (xy[:, 1] > 3) & (xy[:, 1] < 987)
+    xx, yy = xy[keep].T
+    for dx, dy in [(0, 1), (1, 0), (-1, 0), (0, -1), (0, 0)]:
+        out[yy + dy, xx + dx] = rgb[keep]
+    paths = {}
+    for v in views:
+        if not v.get("skip"):
+            paths.setdefault((v["clip"], v.get("shot")), []).append(v)
+    for i, rows in enumerate(paths.values()):
+        rows.sort(key=lambda v: v.get("t", 0))
+        c = [(94, 255, 209), (241, 196, 93), (125, 113, 255)][i % 3]
+        pos = np.asarray([v["position"] for v in rows])[:, [0, 2]]
+        if turn:
+            pos = pos[:, ::-1] * [1, -1]
+        path = screen(pos)
+        overlay = out.copy()
+        for j in np.linspace(0, len(path) - 1, min(len(path), 8), dtype=int):
+            v = rows[j]
+            if "R" not in v:
+                continue
+            R = np.asarray(v["R"]).reshape(3, 3)
+            # Project the two mid-height boundary rays onto the horizontal plane.
+            ratio = v["w"] / (2 * v["f"])
+            d = (R[2] + np.array([[-ratio], [ratio]]) * R[0])[:, [0, 2]]
+            if turn:
+                d = d[:, ::-1] * [1, -1]
+            triangle = np.int32([path[j], *(path[j] + d * 99)])
+            cv.fillConvexPoly(overlay, triangle, c, cv.LINE_AA)
+            cv.polylines(out, [triangle], True, c, 1, cv.LINE_AA)
+        out = cv.addWeighted(out, 0.82, overlay, 0.18, 0)
+        for j in range(1, len(path)):
+            if rows[j].get("t", 0) - rows[j - 1].get("t", 0) > 0.6:
+                continue
+            cv.line(out, path[j - 1], path[j], (24, 18, 14), 6, cv.LINE_AA)
+            cv.line(out, path[j - 1], path[j], c, 2, cv.LINE_AA)
+        cv.circle(out, path[0], 8, c, -1, cv.LINE_AA)
+    return out
+
+
+def boundaries(photo, labels):
+    """Visible model outlines over the same source pose."""
+    if labels.shape != photo.shape[:2]:
+        raise ValueError("Mismatched source and labels")
+    edges = np.zeros(labels.shape, np.uint8)
+    edges[1:] |= labels[1:] != labels[:-1]
+    edges[:, 1:] |= labels[:, 1:] != labels[:, :-1]
+    radius = max(1, round(max(labels.shape) / 1000))
+    ink = cv.dilate(edges, None, iterations=radius)
+    edge = cv.GaussianBlur(cv.Canny(photo, 45, 95), (7, 7), 1.6)
+    out = cv.convertScaleAbs(photo, alpha=0.54)
+    out[ink > 0] = [247, 203, 74]
+    out[(ink > 0) & (edge > 15)] = [140, 255, 212]
+    return out
+
+
+def depth_colors(packed, near, far):
+    """Decode log camera depth and stretch colors to the central 96% of the view."""
+    valid = packed[:, :, 0] == 255
+    if not valid.any():
+        raise ValueError("No visible mesh depth")
+    log_depth = (packed[:, :, 2].astype(float) * 256 + packed[:, :, 1]) / 65535
+    z = near * (far / near) ** log_depth
+    lo, hi = np.percentile(z[valid], [2, 98])
+    u = np.clip((np.log(z) - np.log(lo)) / max(0.0001, np.log(hi / lo)), 0, 1)
+    lut = np.array(
+        [
+            [170, 244, 255],
+            [94, 157, 255],
+            [125, 71, 235],
+            [176, 60, 158],
+            [158, 55, 72],
+            [71, 33, 21],
+        ]
+    )
+    table = np.array(
+        [
+            np.interp(np.linspace(0, 1, 256), np.linspace(0, 1, len(lut)), channel)
+            for channel in lut.T
+        ]
+    ).T.astype("uint8")
+    out = table[np.uint8(u * 255)]
+    out[~valid] = (24, 18, 14)
+    return out
