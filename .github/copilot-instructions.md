@@ -1,0 +1,1 @@
+Read the root AGENTS.md first. For a video reconstruction, follow its default job and the linked field manual. The tools and viewer are editable starting points. Keep input clips and derived scenes local.

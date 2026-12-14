@@ -1,0 +1,170 @@
+"""Occlusion-aware projection onto semantically separate surfaces."""
+
+import json
+
+import cv2 as cv
+import numpy as np
+
+from .cameras import read, write
+from .geometry import audit, project
+from .patches import gray, lowpass, merge
+from .publish import browser, bundle, geometry_digest, unpack
+
+
+def raster(page, v, mask):
+    data = page.evaluate("([v,m])=>walkframe.imageFromView(v,m)", [v, mask])
+    image = cv.imdecode(np.frombuffer(unpack(data), np.uint8), cv.IMREAD_COLOR)
+    if image is None or image.shape[:2] != (v["h"], v["w"]):
+        raise ValueError("Bad capture")
+    if mask:
+        return image[:, :, 2].astype(np.uint16) + 256 * image[:, :, 1].astype(np.uint16)
+    return image
+
+
+def panel_stack(run, part, views, folder, max_views=10):
+    p = np.asarray(part["corners"])
+    n = np.cross(p[1] - p[0], p[2] - p[0])
+    if np.linalg.norm(n) < 1e-8:
+        raise ValueError("Degenerate panel")
+    n = n / np.linalg.norm(n)
+    w, h = part.get("bakeSize", [512, 512])
+    dst = np.float32([[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]])
+    rank = []
+    for v in views:
+        if v["check"] or v.get("skip") or v["name"] in part.get("exclude", []):
+            continue
+        pos = np.asarray(v["position"]) - p.mean(0)
+        cos = float(n @ pos) / max(np.linalg.norm(pos), 1e-9)
+        q = project(p, v)
+        if (q[:, 2] <= 0.01).any() or abs(cos) < 0.26:
+            continue
+        m = cv.getPerspectiveTransform(dst, np.float32(q[:, :2].copy()))
+        labels = np.load(folder / (v["name"] + ".npy"), mmap_mode="r")
+        visible = (labels == part["index"]).astype(np.uint8)
+        valid = cv.warpPerspective(
+            visible, m, (w, h), flags=cv.WARP_INVERSE_MAP | cv.INTER_NEAREST
+        )
+        coverage = valid.mean()
+        if coverage < 0.22:
+            continue
+        size = cv.contourArea(np.float32(q[[0, 1, 3, 2], :2]))
+        rank.append((coverage**1.8 * abs(cos) ** 0.5 * size**0.4, v["name"], m))
+    candidates = []
+    for merit, name, m in sorted(rank, key=lambda row: -row[0])[:max_views]:
+        labels = np.load(folder / (name + ".npy"), mmap_mode="r")
+        visible = cv.erode(
+            (labels == part["index"]).astype(np.uint8), np.ones((3, 3), np.uint8)
+        )
+        valid = cv.warpPerspective(
+            visible, m, (w, h), flags=cv.WARP_INVERSE_MAP | cv.INTER_NEAREST
+        )
+        img = cv.imread(str(run / "rectified" / name))
+        uv = cv.warpPerspective(
+            img, m, (w, h), flags=cv.INTER_LINEAR | cv.WARP_INVERSE_MAP
+        )
+        inside = cv.erode(valid, np.ones((9, 9), np.uint8)) > 0
+        if not inside.any():
+            continue
+        y = gray(uv)
+        sharpness = np.mean(np.abs(y - lowpass(y, 1.4))[inside])
+        candidates.append((merit * (0.75 + sharpness) ** 0.44, (name, uv, valid)))
+    return [c[1] for c in sorted(candidates, key=lambda row: -row[0])]
+
+
+def bake(run):
+    views = read(run / "cameras.json")
+    spec = read(run / "scene.json")
+    folder = run / "masks"
+    out = run / "baked"
+    folder.mkdir(exist_ok=True)
+    out.mkdir(exist_ok=True)
+    temp = run / "mask-pass.html"
+    temp.write_text(bundle(run, private=True))
+    with browser(temp) as page:
+        inv = page.evaluate("walkframe.inventory()")
+        write(run / "inventory.json", inv)
+        write(run / "audit.json", audit(inv))
+        for v in views:
+            if v["check"] or v.get("skip"):
+                continue
+            np.save(folder / (v["name"] + ".npy"), raster(page, v, True))
+    report = {"geometry": geometry_digest(run), "maps": {}, "skipped": []}
+    for i, part in enumerate(spec["objects"], 1):
+        if not part.get("bake"):
+            continue
+        if part["kind"] != "panel" or any(
+            a in part for a in ("position", "rotation", "scale")
+        ):
+            raise ValueError("Bake world-space panels using corners only")
+        stack = panel_stack(run, dict(**part, index=i), views, folder)
+        if len(stack) < 2:
+            report["skipped"].append([part["id"], "insufficient views"])
+            continue
+        rgb, usage, valid = merge(stack)
+        cv.imwrite(str(out / f"{i}-coverage.png"), valid.astype(np.uint8) * 255)
+        cv.imwrite(str(out / f"{i}.jpg"), rgb, [cv.IMWRITE_JPEG_QUALITY, 96])
+        if valid.mean() < part.get("minCoverage", 0.90):
+            report["skipped"].append([part["id"], "holes", float(valid.mean())])
+            continue
+        report["maps"][part["id"]] = {
+            "file": f"baked/{i}.jpg",
+            "coverage": float(valid.mean()),
+            "winners": usage,
+        }
+    write(out / "index.json", report)
+    print(json.dumps(report, indent=2))
+
+
+def score(real, model):
+    def edges(img):
+        g = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
+        e = cv.Canny(cv.GaussianBlur(g, (7, 7), 1.6), 22, 48)
+        return e > 0, cv.distanceTransform(255 - e, cv.DIST_L2, 5)
+
+    a, b = edges(real)
+    d, e = edges(model)
+
+    def distance(values):
+        return float(np.mean(np.minimum(35, values))) if values.size else 35.0
+
+    x = real.astype("f") - model
+    return {
+        "rgb_mae": float(np.mean(abs(x))),
+        "edge_px": (distance(b[d]) + distance(e[a])) / 2 if a.any() or d.any() else 0.0,
+        "detail_rmse": float(np.sqrt(np.mean((x - lowpass(x, 1.2)) ** 2))),
+    }
+
+
+def review(run):
+    views = read(run / "cameras.json")
+    spec = read(run / "scene.json")
+    chosen = set(spec.get("compare", []))
+    selected = [v for v in views if v["check"] or v["name"] in chosen]
+    if not selected:
+        raise ValueError("Select compare frames or set check flags before starting.")
+    out = run / "review"
+    out.mkdir(exist_ok=True)
+    report = []
+    with browser(run / "delivery/tour.html") as page:
+        for v in selected:
+            a = cv.imread(str(run / "rectified" / v["name"]))
+            b = raster(page, v, False)
+            h, w = a.shape[:2]
+            ratio = min(1.0, 640 / max(w, h))
+            size = (round(w * ratio), round(h * ratio))
+            a, b = (cv.resize(x, size, interpolation=cv.INTER_AREA) for x in [a, b])
+            cv.imwrite(
+                str(out / v["name"]), np.hstack([a, b]), [cv.IMWRITE_JPEG_QUALITY, 94]
+            )
+            report.append(dict(name=v["name"], check=v["check"], **score(a, b)))
+    checks = [row for row in report if row["check"]]
+    means = (
+        {
+            k: float(np.mean([row[k] for row in checks]))
+            for k in ("rgb_mae", "edge_px", "detail_rmse")
+        }
+        if checks
+        else {}
+    )
+    write(out / "metrics.json", {"views": report, "checks": means})
+    print("Check views:", len(checks), means)

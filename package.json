@@ -1,0 +1,13 @@
+{
+  "name": "walkframe",
+  "type": "module",
+  "private": true,
+  "description": "Tools for agent-led reconstruction from RGB video",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.1",
+    "three": "0.160.0"
+  }
+}

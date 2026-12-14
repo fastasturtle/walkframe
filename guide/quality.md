@@ -1,0 +1,30 @@
+# Acceptance and iteration
+
+## What the target means
+
+The motivating experiment used three casual phone videos of an office coffee area. V9 dynamically projected nearby frames onto an editable room. V10 used stable, locally aligned textures, refined geometry, and baked light corrections. The operator preferred the clean V10 appearance even when a neural variant had lower pixel error. Aim for the same level of visual care on the first agent run. Do the necessary iterations inside the run. The starter contains no office frames, assets, trained weights or private dimensions.
+
+A successful result supports a new eye-level view with plausible parallax, honest blind spots, accurate furniture silhouettes, separate props, a clean path and stable materials. Geometry is editable. Textures stay attached to their own objects. A tiny patch of high contrast that drifts during motion is a failure even if aggregate scores improve.
+
+## Review protocol
+
+- Freeze the crop, lens, image size, basis and comparison camera poses across candidates. A single shared rigid alignment is valid. Do not silently adjust the camera separately for each comparison to hide model errors.
+- Build a broad reference set. Around ten representative views and fifteen additional checks worked well in a small room. With short clips, choose fewer diverse views and explain the limitation. Avoid counting adjacent near-identical frames as independent evidence.
+- Save the first render as a baseline. Inspect source and render at identical poses. Read the worst examples as well as the average. Zoom into the corners and main silhouettes. Work from large misalignments to small ones.
+- Test competing shapes at the poses where they would look most different. Watch what disappears behind each foreground object and when. If the video sees a background landmark through supposed solid geometry, investigate the foreground.
+- Score the same frames again. Keep better geometry even if it requires a new material pass. Retain the old candidate for rollback. Stop when another pass brings no meaningful improvement or a real data limit prevents further verification.
+- Render novel paths in both directions. Check occlusion, shadow contact, door openings, turns, missing backs, sudden lighting changes, seams, support, duplicate features and the apparent scale of small items.
+
+## Measurements
+
+`review` writes source on the left and render on the right, with a maximum long edge of 640 pixels. It reports mean absolute RGB error on an 8-bit scale, a symmetric average nearest-edge distance capped at 35 pixels, and a high-pass RGB residual RMSE after Gaussian blur subtraction. Lower scores are useful within one frozen comparison. They are sensitive to contrast and alignment. They cannot establish real-world dimensional accuracy. The latter metric differs from the original experiment's frequency-band analysis. Do not quote the old scores as thresholds on new scenes.
+
+When practical, test predicted displacements of tracked features across neighboring frames. Filter inconsistent forward/backward tracks. Compare the projected shift from model depth to the observed shift. For textured edges where depth is ambiguous, evaluate multiple parallax baselines.
+
+## Submission checklist
+
+- Count major objects and small props across clips. Check per-object fit and inspect proposals for rests, gaps and accidental group membership.
+- Verify that route positions and interpolated camera paths stay clear. Home, previous, next, free look, zoom, model orbit, top-level comparisons and measure work on desktop and a phone-sized viewport.
+- Check every embedded frame decodes and displays correctly. One previous version replaced a version string inside JPEG base64. Keep binary data out of text substitutions. Rebuild from source and compare embedded bytes if in doubt.
+- Test offline with network disabled. Inspect the exported GLB separately. Viewer effects such as live lights, reflected views and postprocessing may not transfer. Check triangle normals, bounds, materials, texture embedding and model scale.
+- Keep a short report of registered frames per clip, dropped intervals, validation split, data used to choose variants, measured errors and unresolved ambiguities. Label any calibration assumption. Put the best walkthrough link first.

@@ -1,0 +1,94 @@
+"""Run from the checkout with python -m walkframe RUN COMMAND."""
+
+import argparse
+from pathlib import Path
+
+from .baking import bake, review
+from .cameras import export, extract, read, solve, write
+from .geometry import fit_landmarks
+from .probe import probe
+from .publish import build
+from .sweep import sweep
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run", type=Path, help="e.g. runs/kitchen")
+    sub = parser.add_subparsers(dest="action", required=True)
+    clip = sub.add_parser("extract")
+    clip.add_argument("paths", nargs="*", type=Path)
+    clip.add_argument("--fps", type=float, default=8)
+    clip.add_argument(
+        "--limit", type=int, default=360, help="max sampled frames per clip"
+    )
+    sfm = sub.add_parser("solve")
+    sfm.add_argument(
+        "--focal",
+        type=float,
+        default=0.65,
+        help="initial focal length / longer image dimension",
+    )
+    sfm.add_argument("--peak", type=float, default=0.0045)
+    sfm.add_argument("--threads", type=int, default=6)
+    align = sub.add_parser("align")
+    align.add_argument("--component", type=int, required=True)
+    align.add_argument("--scale", type=float, default=1.0)
+    align.add_argument("--yaw", type=float, default=0, help="degrees")
+    align.add_argument("--up", nargs=3, type=float)
+    align.add_argument("--origin", nargs=3, type=float)
+    sub.add_parser("survey")
+    sub.add_parser("fit")
+    sub.add_parser("bake")
+    kit = sub.add_parser("build")
+    kit.add_argument(
+        "--private",
+        action="store_true",
+        help="omit photos, point cloud and source cameras",
+    )
+    kit.add_argument("--html-only", action="store_true")
+    check = sub.add_parser("probe")
+    check.add_argument(
+        "--limit",
+        type=float,
+        required=True,
+        help="max search distance per axis in scene units",
+    )
+    plane = sub.add_parser("sweep")
+    plane.add_argument("panel")
+    plane.add_argument("--span", required=True, type=float)
+    sub.add_parser("review")
+    args = parser.parse_args()
+    run = args.run
+    if args.action == "extract":
+        paths = args.paths or sorted(
+            p
+            for p in Path("input").glob("*")
+            if p.suffix.lower() in {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi"}
+        )
+        extract(run, paths, args.fps, args.limit)
+    elif args.action == "solve":
+        solve(run, args.focal, args.peak, args.threads)
+    elif args.action == "align":
+        export(run, args.component, args.scale, args.yaw, args.up, args.origin)
+    elif args.action == "survey":
+        build(run, survey=True)
+    elif args.action == "fit":
+        write(
+            run / "landmarks.json",
+            fit_landmarks(read(run / "cameras.json"), read(run / "marks.json")),
+        )
+        print(run / "landmarks.json")
+    elif args.action == "bake":
+        bake(run)
+    elif args.action == "build":
+        build(run, private=args.private, html_only=args.html_only)
+    elif args.action == "probe":
+        probe(run, args.limit)
+    elif args.action == "sweep":
+        sweep(run, args.panel, args.span)
+    elif args.action == "review":
+        review(run)
+
+
+if __name__ == "__main__":
+    main()

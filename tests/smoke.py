@@ -1,0 +1,120 @@
+"""Offline viewer, reprojection, foreground exclusion and GLB round trip."""
+
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from walkframe.baking import bake, raster, review
+from walkframe.cameras import read, write
+from walkframe.publish import browser, build
+
+
+def smoke(run):
+    (run / "rectified").mkdir()
+    spec = {
+        "title": "Panel </script> V7/V8 test",
+        "objects": [
+            {
+                "id": "sign",
+                "kind": "panel",
+                "corners": [[-1, 0.7, -3], [1, 0.7, -3], [-1, -0.7, -3], [1, -0.7, -3]],
+                "bake": True,
+                "bakeSize": [256, 180],
+                "unlit": True,
+            },
+            {
+                "id": "foreground",
+                "kind": "box",
+                "size": [0.28, 1.3, 0.15],
+                "position": [0, 0, -2],
+                "color": "#fa1111",
+                "unlit": True,
+            },
+        ],
+        "stops": [{"position": [x, 0, 0], "label": str(x)} for x in [-0.5, 0.5]],
+    }
+    write(run / "scene.json", spec)
+    cams = []
+    for i, x in enumerate(np.linspace(-0.9, 0.9, 11)):
+        name = f"frame{i}.jpg"
+        cam = {
+            "clip": 0,
+            "name": name,
+            "w": 480,
+            "h": 320,
+            "f": 341,
+            "t": i / 10,
+            "position": [float(x), 0, 0],
+            "R": np.diag([1, -1, -1]).tolist(),
+            "check": i in (2, 8),
+        }
+        cams.append(cam)
+        img = np.full((320, 480, 3), [125, 179, 67], dtype=np.uint8)
+        cv.putText(
+            img,
+            "NORTH",
+            (round(179 - 341 * x / 3), 159),
+            0,
+            0.8,
+            (250, 250, 250),
+            2,
+            cv.LINE_AA,
+        )
+        cv.imwrite(str(run / "rectified" / name), img)
+    write(run / "cameras.json", cams)
+    write(run / "cloud.json", [[0, 0, -3, 25, 25, 25]])
+    # Paint the occlusion into the source images as an independent red layer.
+    build(run, html_only=True)
+    file = run / "delivery/tour.html"
+    with browser(file) as p:
+        for i, v in enumerate(cams):
+            labels = raster(p, v, True)
+            assert set(np.unique(labels)) == {0, 1, 2}
+            if i == 5:
+                assert labels[160, 240] == 2 and labels[160, 175] == 1
+            path = run / "rectified" / v["name"]
+            img = cv.imread(str(path))
+            img[labels == 2] = [0, 0, 255]
+            cv.imwrite(str(path), img)
+    bake(run)
+    report = read(run / "baked/index.json")["maps"]["sign"]
+    assert not {"frame2.jpg", "frame8.jpg"} & set(report["winners"])
+    tex = cv.imread(str(run / report["file"]))
+    assert tex[:, :, 2].mean() < 110
+    assert (tex[:, :, 2].astype(float) - tex[:, :, 1]).max() < 80
+    build(run)
+    review(run)
+    assert len(read(run / "review/metrics.json")["views"]) == 2
+    with browser(file) as p:
+        p.locator("#next").click()
+        assert "2 / 2" in p.locator("#place").inner_text()
+        p.locator("#compare").click()
+        p.evaluate(
+            "async()=>{await Promise.all(Array.from(document.images, i=>i.decode()))}"
+        )
+        p.locator("#after").click()
+        p.locator("#exit").click()
+        p.locator("#orbit").click()
+        p.locator("#cloud").click()
+        p.locator("#walk").click()
+        p.set_viewport_size({"width": 390, "height": 780})
+        p.locator("#prev").click()
+        assert not p.evaluate("document.body.scrollWidth>innerWidth")
+    glb = (run / "delivery/tour.glb").read_bytes()
+    info = json.loads(glb[20 : 20 + int.from_bytes(glb[12:16], "little")])
+    assert len(info["meshes"]) == 2 and info["images"][0].get("bufferView") is not None
+    build(run, private=True, html_only=True)
+    with browser(file) as p:
+        assert p.locator("#compare").is_disabled()
+        assert p.locator("#cloud").is_disabled()
+    print("Browser smoke test passed")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as temp:
+        smoke(Path(temp))

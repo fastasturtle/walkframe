@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Walkframe</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #10181b;
+      color: #f9fbf4;
+      font:
+        14px system-ui,
+        sans-serif;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    .bar {
+      position: fixed;
+      display: flex;
+      align-items: center;
+      padding: 6px;
+      gap: 4px;
+      background: #111b20ef;
+      border: 1px solid #ffffff25;
+      border-radius: 26px;
+      box-shadow: 0 6px 30px #0002;
+    }
+    header {
+      left: 18px;
+      top: 18px;
+      max-width: 37vw;
+    }
+    header strong {
+      padding: 5px 13px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    nav {
+      top: 18px;
+      right: 18px;
+    }
+    footer {
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    button {
+      color: inherit;
+      background: transparent;
+      border: 0;
+      border-radius: 20px;
+      cursor: pointer;
+      font: inherit;
+      padding: 9px 13px;
+    }
+    button:hover {
+      background: #ffffff20;
+    }
+    button[aria-pressed="true"],
+    #next {
+      background: #cffa75;
+      color: #111a20;
+      font-weight: 650;
+    }
+    button:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+    #place {
+      padding: 0 10px;
+      display: inline-block;
+      text-align: center;
+      min-width: 132px;
+    }
+    #tools {
+      top: 80px;
+      right: 18px;
+    }
+    #tip {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10181bee;
+      padding: 8px 14px;
+      border-radius: 16px;
+      max-width: 86vw;
+      text-align: center;
+      pointer-events: none;
+    }
+    #map {
+      left: 18px;
+      bottom: 22px;
+      border-radius: 14px;
+    }
+    svg {
+      width: 128px;
+      height: 128px;
+    }
+    circle {
+      cursor: pointer;
+      stroke: #182021;
+      stroke-width: 2;
+    }
+    dialog {
+      background: #152126;
+      color: inherit;
+      width: min(94vw, 920px);
+      border: 1px solid #ffffff38;
+      border-radius: 15px;
+      padding: 12px;
+    }
+    dialog::backdrop {
+      background: #000a;
+    }
+    #strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #pair {
+      position: relative;
+      margin: auto;
+      overflow: hidden;
+      max-width: 100%;
+      border-radius: 8px;
+    }
+    #pair img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+    }
+    #pair span {
+      position: absolute;
+      top: 7px;
+      left: 8px;
+      background: #132025de;
+      color: white;
+      padding: 6px 9px;
+      border-radius: 12px;
+      font-size: 12px;
+    }
+    #pair span:last-child {
+      left: auto;
+      right: 8px;
+    }
+    #divider {
+      position: absolute;
+      height: 100%;
+      width: 2px;
+      background: white;
+    }
+    input {
+      width: 100%;
+      accent-color: #cffa75;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 700px) {
+      header {
+        top: 10px;
+        left: 10px;
+        max-width: 44vw;
+      }
+      nav {
+        top: 60px;
+        left: 10px;
+        right: auto;
+      }
+      #tools {
+        top: 110px;
+        left: 10px;
+        right: auto;
+      }
+      button {
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      #map {
+        bottom: 83px;
+        left: 10px;
+      }
+      svg {
+        width: 75px;
+        height: 75px;
+      }
+      #tip {
+        bottom: 175px;
+      }
+      #place {
+        min-width: 90px;
+        max-width: 49vw;
+        text-overflow: ellipsis;
+        overflow: hidden;
+      }
+    }
+  </style>
+  <body>
+    <header class="bar"><strong id="title">Walkframe</strong></header>
+    <nav class="bar">
+      <button id="walk">Walk</button><button id="orbit">Model</button
+      ><button id="cloud">Points</button>
+    </nav>
+    <div class="bar" id="tools">
+      <button id="compare">Compare</button><button id="measure">Measure</button
+      ><button id="home">Reset</button>
+    </div>
+    <div class="bar" id="map">
+      <svg viewBox="0 0 128 128" aria-label="Route"></svg>
+    </div>
+    <footer class="bar">
+      <button id="prev" aria-label="Previous">←</button><span id="place"></span
+      ><button id="next" aria-label="Next">→</button>
+    </footer>
+    <div id="tip" hidden></div>
+    <dialog id="dialog">
+      <div id="strip">
+        <button id="before" aria-label="Previous view">←</button><b id="ref"></b
+        ><button id="after" aria-label="Next view">→</button
+        ><button id="exit" aria-label="Close">✕</button>
+      </div>
+      <div id="pair">
+        <img id="render" alt="Render" /><img id="source" alt="Source frame" />
+        <div id="divider"></div>
+        <span>Video</span><span>Model</span>
+      </div>
+      <input
+        id="slide"
+        aria-label="Compare video and model"
+        type="range"
+        min="0"
+        max="100"
+        value="50"
+      />
+    </dialog>
+    <script id="data" type="application/json">
+      __DATA__
+    </script>
+    <script>
+      __SCRIPT__;
+    </script>
+  </body>
+</html>

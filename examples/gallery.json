@@ -1,0 +1,145 @@
+{
+  "title": "North room",
+  "metersPerUnit": 1,
+  "ambient": 1.65,
+  "key": 1.05,
+  "lights": [
+    {
+      "position": [-1.6, 2.4, -1.7],
+      "color": "#fff0d9",
+      "intensity": 3.8,
+      "distance": 4
+    },
+    {
+      "position": [1.45, 2.35, 0.65],
+      "color": "#d6eeff",
+      "intensity": 3.2,
+      "distance": 3
+    }
+  ],
+  "stops": [
+    { "label": "Entry", "position": [0, 1.52, 2.45], "yaw": 0, "pitch": -0.16 },
+    {
+      "label": "Reading corner",
+      "position": [0, 1.52, 1.04],
+      "yaw": 1.0,
+      "pitch": -0.4
+    },
+    {
+      "label": "Display",
+      "position": [0, 1.52, -0.65],
+      "yaw": -0.58,
+      "pitch": -0.19
+    }
+  ],
+  "objects": [
+    {
+      "id": "floor",
+      "kind": "box",
+      "size": [5, 0.1, 6],
+      "position": [0, -0.05, 0],
+      "color": "#d0bfa5",
+      "shadow": false
+    },
+    {
+      "id": "ceiling",
+      "kind": "box",
+      "size": [5, 0.08, 6],
+      "position": [0, 2.88, 0],
+      "roof": true,
+      "color": "#fff4df"
+    },
+    {
+      "id": "north",
+      "kind": "box",
+      "position": [0, 1.42, -3],
+      "size": [5, 2.84, 0.06],
+      "color": "#1c5553"
+    },
+    {
+      "id": "east",
+      "kind": "box",
+      "position": [2.5, 1.42, 0],
+      "size": [0.05, 2.84, 6],
+      "color": "#f5eddb"
+    },
+    {
+      "id": "west",
+      "kind": "box",
+      "position": [-2.5, 1.42, 0],
+      "size": [0.05, 2.84, 6],
+      "color": "#c26c42"
+    },
+    {
+      "id": "plinth",
+      "kind": "box",
+      "position": [-1.1, 0.52, -1.84],
+      "size": [0.83, 1.04, 0.83],
+      "radius": 0.028,
+      "color": "#f4e3c9"
+    },
+    {
+      "id": "globe",
+      "kind": "sphere",
+      "position": [-1.1, 1.4, -1.84],
+      "radius": 0.36,
+      "color": "#e36e38",
+      "roughness": 0.46
+    },
+    {
+      "id": "plaque",
+      "kind": "panel",
+      "corners": [
+        [-0.22, 1.8, -2.962],
+        [1.68, 1.8, -2.962],
+        [-0.22, 0.82, -2.962],
+        [1.68, 0.82, -2.962]
+      ],
+      "color": "#f1cb75"
+    },
+    {
+      "id": "desk",
+      "kind": "box",
+      "size": [1.15, 0.08, 1.85],
+      "position": [1.59, 0.79, 0.22],
+      "radius": 0.022,
+      "color": "#743a2a"
+    },
+    {
+      "id": "pedestal",
+      "kind": "cylinder",
+      "radius": 0.2,
+      "bottom": 0.32,
+      "height": 0.75,
+      "position": [1.59, 0.375, 0.22],
+      "color": "#394c4c"
+    },
+    {
+      "id": "vessel",
+      "kind": "cylinder",
+      "radius": 0.085,
+      "bottom": 0.123,
+      "position": [1.62, 1.02, 0.11],
+      "height": 0.38,
+      "color": "#70aba4"
+    },
+    {
+      "id": "stem",
+      "kind": "tube",
+      "path": [
+        [1.62, 1.2, 0.11],
+        [1.57, 1.38, 0.13],
+        [1.64, 1.55, 0.18]
+      ],
+      "radius": 0.013,
+      "color": "#6c7834"
+    },
+    {
+      "id": "flower",
+      "kind": "sphere",
+      "position": [1.64, 1.55, 0.18],
+      "radius": 0.078,
+      "color": "#ff9b37"
+    }
+  ]
+}

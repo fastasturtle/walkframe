@@ -1,0 +1,60 @@
+# Walkframe
+
+An agent starter kit for turning ordinary RGB videos into an editable, textured 3D space and an offline, Street View–style walkthrough. One request can include several passes of fitting, rendering and correction.
+
+## Give the agent a video
+
+1. Open this checkout in a coding agent that reads [AGENTS.md](AGENTS.md).
+2. Attach a clip, give its local path, or put clips in `input/`.
+3. Start the session. If the client requires a message, **“Go”** is enough.
+
+An agent that does not read repository instructions automatically can be pointed to `AGENTS.md`. The user does not need to specify a reconstruction technique, camera route, floor plan or dimensions. Files on disk alone do not start an agent.
+
+The agent authors the actual scene, inspects source frames and makes corrections. This repository provides tools for camera solving, geometry estimation, masked texturing, tests and packaging. It does not contain a pretrained video-to-room model. The intended quality is an ambitious target, and results depend on coverage, camera motion and agent capabilities.
+
+## What you get
+
+- A standalone HTML file with walk stops, free look, a route map, orbit view, an optional point cloud, measurement and a source/render comparison slider.
+- An editable GLB with embedded textures and named parts.
+- A local working scene, calibration data, coverage masks, comparison images and a record of what was estimated.
+
+The default location is `runs/<name>/delivery/`. Raw footage, reconstructions and outputs stay local. The comparison viewer embeds selected frames. Use `build --private` to omit the comparison images, camera tracks and point cloud. Review the textures and geometry before sharing any output.
+
+## Try the viewer without footage
+
+Use Python 3.11–3.14 with wheels available for PyCOLMAP, Node 20+ and a WebGL2-capable Chrome or Chromium. On macOS or Linux:
+
+```sh
+bash scripts/setup.sh
+source .venv/bin/activate
+mkdir -p runs/demo
+cp examples/gallery.json runs/demo/scene.json
+python -m walkframe runs/demo build
+```
+
+Open `runs/demo/delivery/tour.html`. The synthetic gallery demonstrates the scene API. Source comparisons and points become available with real cameras and images. Drag to look, scroll to zoom, use arrows to move, press **M** and select two surfaces to measure. Measurements are in scene units unless you supply a scale.
+
+For manual setup, install `requirements.txt` in a virtual environment, run `npm ci`, and install a browser with `python -m playwright install chromium`. Set `WALKFRAME_CHANNEL=chromium` for Playwright's browser or `WALKFRAME_CHANNEL=chrome` for local Chrome. Once dependencies are installed, reconstruction and viewing run locally.
+
+## Field manual
+
+| Guide | Purpose |
+| --- | --- |
+| [First pass](guide/first-pass.md) | How an agent handles a bare video attachment |
+| [Workflow](guide/workflow.md) | Commands and the agent's scene-building loop |
+| [Scene format](guide/scene.md) | Coordinate frames, independent parts and custom geometry |
+| [Appearance](guide/appearance.md) | Visibility masks, local registration, material detail and lighting |
+| [Quality](guide/quality.md) | Acceptance checks, comparison metrics and lessons from a real room |
+| [Recovery](guide/recovery.md) | Remedies for weak registration, drift, broken textures and browser problems |
+
+## Development
+
+```sh
+python -m unittest discover -s tests
+npm test
+python tests/smoke.py
+```
+
+The smoke test creates a temporary synthetic scene and checks foreground occlusion, texture isolation, comparison views, mobile navigation, a private build and GLB export. See `python -m walkframe RUN --help` for the CLI.
+
+You can replace any part of the starter. Keep a comparable baseline and show that the result improves on the actual footage.
