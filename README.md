@@ -2,9 +2,13 @@
 
 Turn a phone video of a room into **a 3D walkthrough you can open offline** and **a model you can edit**.
 
+![Walkframe turns a phone video into an editable 3D scene and an offline walkthrough.](.github/walkframe.png)
+
 Explore the room from angles you never filmed. Check the model against the original footage, then try a different furniture layout in a 3D editor.
 
 **Bring a coding agent that can inspect images, edit files and run commands.** Walkframe estimates camera positions, projects textures and renders the scene. The agent builds the walls and objects, then checks them against the footage. You can [try the viewer without an agent](#try-the-viewer-without-a-video).
+
+Tested with **GPT-6.3 Astra** at **Extra High** reasoning effort.
 
 ## Reconstruct your first room
 
