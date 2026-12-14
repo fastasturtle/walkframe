@@ -11,6 +11,12 @@ python3 -m walkframe "$R" status "Preparing the reconstruction tools"
 
 The live page opens directly as a local file in Chrome. It checks a small local feed roughly once a second in a foreground tab. No HTTP server, listening port, external library, browser extension or session access is required. Leave the live page and its run directory in place until packaging. If the browser blocks local companion files, deliver the standalone replay at the end.
 
+## Open the timeline over the model
+
+After the first regular `build`, the live page offers **Open 3D**. Click **History** in the walkthrough or press **H**. The timeline opens on top of the current view. Keyboard movement pauses. Close it with **Escape** or **×**. Opening it again preserves the selected frame and zoom. The overlay uses the same feed as the initial preview. Reload the local walkthrough to pick up a newer 3D build. Timeline images update independently.
+
+Run `preview --finish` before copying the final walkthrough elsewhere. This embeds a self-contained snapshot of the timeline into the current `delivery/tour.html`. The optional `--out` also writes a standalone replay. A regular build after finishing embeds the saved replay. Surveys, builds that never started a preview and `build --private` omit the overlay. When resuming a closed run, rebuild the walkthrough after restarting the feed to restore live updates.
+
 ## Post the actual work
 
 Run the normal commands against the same directory. With a preview active they automatically add sampled frames, contact sheets, verified feature matches, a point cloud with camera tracks, survey and viewer screenshots, representative mesh masks, accepted textures, depth sweep plots, paired renders, ranked object sheets and construction comparisons. The page shows milestones as each result becomes available. Expensive solver calls can leave the same image on screen for a while.
@@ -44,4 +50,4 @@ These hooks have no access to the agent UI. A custom tool or a picture inspected
 python -m walkframe "$R" preview --finish --out "$PAGE"
 ```
 
-The replay contains footage and intermediate artifacts even when `build --private` was used for the separate walkthrough. Keep the preview outside the delivery bundle for distribution. Never commit it, publish it or send it to a third party without authorization.
+The normal walkthrough with History and the separate replay contain footage and intermediate artifacts. A private build omits the entire overlay. It does not erase the separate local preview or previous exports. Inspect files before distribution. Never commit images, publish the replay or send it to a third party without authorization.

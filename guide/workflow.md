@@ -64,7 +64,7 @@ python -m walkframe "$R" review
 
 Open the HTML and freely explore from the spawn to every accessible area. Turn toward the original camera, then look back. Check the GLB in a separate viewer when available. Run [quality checks](quality.md) before delivering. If a browser cannot be installed, `build --html-only` can still emit the viewer. Explain what you could not verify.
 
-Once the final visual checks are complete, run `python -m walkframe "$R" preview --finish --out "$R/preview/index.html"` to preserve the original link as a standalone replay. If you chose a custom preview path, use that same path here.
+Once the final visual checks are complete, run `python -m walkframe "$R" preview --finish --out "$R/preview/index.html"` to preserve the original link as a standalone replay. If you chose a custom preview path, use that same path here. Finishing also embeds the replay in the current regular walkthrough. Copy the completed HTML after finishing the preview. Test the History button in the copied file.
 
 ## Run files
 

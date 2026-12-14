@@ -414,6 +414,33 @@
           font-size: 14px;
         }
       }
+      #tourLink {
+        color: #162022;
+        background: var(--lime);
+        padding: 7px 12px;
+        border-radius: 18px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-decoration: none;
+        flex: none;
+      }
+      body.overlay header {
+        padding-right: 60px;
+      }
+      @media (max-width: 740px) {
+        body.overlay header {
+          padding-right: 51px;
+        }
+        body.overlay #project,
+        body.withTour #project {
+          display: none;
+        }
+        #tourLink {
+          padding: 7px 9px;
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -430,7 +457,8 @@
         >Walkframe<span id="project">Preview</span>
       </div>
       <div class="state">
-        <span id="status" role="status">Connecting…</span
+        <a id="tourLink" hidden>Open 3D</a
+        ><span id="status" role="status">Connecting…</span
         ><button id="follow">Live</button>
       </div>
     </header>
@@ -713,7 +741,28 @@
           e.preventDefault();
         }
       };
+      if (config.overlay) {
+        document.body.classList.add("overlay");
+        window.pausePreview = () => {
+          stop();
+          controls();
+        };
+        window.resumePreview = () => {
+          requestAnimationFrame(() => {
+            move();
+            strip.children[at]?.scrollIntoView({
+              block: "nearest",
+              inline: "center",
+            });
+          });
+        };
+      }
       window.walkframeFeed = (data) => {
+        const link = $("tourLink");
+        const enabled = !!(data.tour && config.root && !config.overlay);
+        link.hidden = !enabled;
+        document.body.classList.toggle("withTour", enabled);
+        if (enabled) link.href = config.root + "../delivery/tour.html";
         document.title = data.title + " · Walkframe";
         $("project").textContent = data.title;
         $("status").textContent = data.status;

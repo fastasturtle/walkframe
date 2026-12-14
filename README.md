@@ -19,7 +19,7 @@ The agent authors the actual scene, inspects source frames and makes corrections
 - An editable GLB with embedded textures and named parts.
 - A local working scene, calibration data, coverage masks, comparison images and a record of what was estimated.
 
-The default location is `runs/<name>/delivery/`. Raw footage, reconstructions and outputs stay local. The comparison viewer embeds selected frames. Use `build --private` to omit the comparison images, camera tracks and point cloud. Review the textures and geometry before sharing any output.
+The default location is `runs/<name>/delivery/`. Raw footage, reconstructions and outputs stay local. The comparison viewer embeds selected frames. Click **History** or press **H** in the walkthrough to open the live timeline. A completed walkthrough includes its offline replay when a preview was started. Use `build --private` to omit history, comparison images, camera tracks and the point cloud. Review the textures and geometry before sharing any output.
 
 ## Try the viewer without footage
 
@@ -48,6 +48,7 @@ For manual setup, install `requirements.txt` in a virtual environment, run `npm 
 | [Workflow](guide/workflow.md) | Commands and the agent's scene-building loop |
 | [Scene format](guide/scene.md) | Coordinate frames, independent parts and custom geometry |
 | [Appearance](guide/appearance.md) | Visibility masks, local registration, material detail and lighting |
+| [Research directions](guide/experiments.md) | Nine experiments with original sources, costs and validation criteria |
 | [Quality](guide/quality.md) | Acceptance checks, comparison metrics and lessons from a real room |
 | [Recovery](guide/recovery.md) | Remedies for weak registration, drift, broken textures and browser problems |
 

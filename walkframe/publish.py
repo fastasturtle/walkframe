@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .cameras import read, write
 from .geometry import audit
-from .preview import broadcast, status
+from .preview import broadcast, status, timeline, tour_available
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -93,7 +93,7 @@ def bundle(run, survey=False, private=False):
         "cloud": [] if private else cloud,
         "poses": [] if private else views,
     }
-    return pack(data)
+    return pack(data, "" if survey or private else timeline(run))
 
 
 def geometry_digest(run):
@@ -104,7 +104,7 @@ def geometry_digest(run):
     return h.hexdigest()
 
 
-def pack(data):
+def pack(data, history=""):
     template = (ROOT / "viewer/index.html").read_text(encoding="utf-8")
     bundle = subprocess.run(
         [
@@ -131,6 +131,7 @@ process.stdout.write(out.outputFiles[0].contents);""",
     for url in list(data["textures"].values()) + [r["photo"] for r in data["refs"]]:
         if not unpack(url):
             raise ValueError("Empty asset")
+    end = end.replace("</body>", history + "</body>")
     return prefix + payload + middle + bundle + end
 
 
@@ -176,6 +177,8 @@ def build(run, survey=False, private=False, html_only=False):
     dest = run / ("survey.html" if survey else "delivery/tour.html")
     dest.parent.mkdir(exist_ok=True, parents=True)
     dest.write_text(bundle(run, survey, private), encoding="utf-8")
+    if not survey:
+        tour_available(run, not private)
     print(dest, flush=True)
     if html_only:
         return

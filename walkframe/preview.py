@@ -71,10 +71,14 @@ def _output(path):
     return out
 
 
-def _page(out, config):
+def _document(config):
     html = TEMPLATE.read_text(encoding="utf-8")
     assert html.count("__PREVIEW_CONFIG__") == 1
-    _atomic(out, html.replace("__PREVIEW_CONFIG__", _encode(config)).encode())
+    return html.replace("__PREVIEW_CONFIG__", _encode(config))
+
+
+def _page(out, config):
+    _atomic(out, _document(config).encode())
 
 
 def start(run, title=None, out=None):
@@ -185,22 +189,55 @@ def finish(run, out=None):
         out = _output(out)
     feed = _change(run, close)
     if out:
-        assets = {}
-        for item in feed["items"]:
-            for key in ("src", "thumb"):
-                name = item[key]
-                if name not in assets:
-                    if not re.fullmatch(r"[a-f0-9]{32}\.jpg", name):
-                        raise ValueError("Invalid preview asset")
-                    asset = _feed(run).parent / name
-                    if asset.is_symlink():
-                        raise ValueError("Expected an ordinary preview file")
-                    data = asset.read_bytes()
-                    if hashlib.sha256(data).hexdigest()[:32] != name[:-4]:
-                        raise ValueError("Preview asset has changed")
-                    assets[name] = "data:image/jpeg;base64," + base64.b64encode(
-                        data
-                    ).decode("ascii")
-        _page(Path(out), {"feed": feed, "assets": assets})
+        _page(Path(out), _portable(run, feed))
         print(Path(out).resolve())
+    # Freeze the live overlay in the most recent non-private walkthrough. Leave
+    # the 3D payload, render settings, and files without this slot untouched.
+    tour = Path(run) / "delivery" / "tour.html"
+    if feed.get("tour") and tour.is_file() and not tour.is_symlink():
+        original = tour.read_text(encoding="utf-8")
+        prefix, marker, rest = original.partition(BEGIN)
+        if marker and END in rest:
+            suffix = rest.split(END, 1)[1]
+            _atomic(tour, (prefix + timeline(run) + suffix).encode())
     return feed
+
+
+def _portable(run, feed):
+    assets = {}
+    for item in feed["items"]:
+        for key in ("src", "thumb"):
+            name = item[key]
+            if name not in assets:
+                if not re.fullmatch(r"[a-f0-9]{32}\.jpg", name):
+                    raise ValueError("Invalid preview asset")
+                asset = _feed(run).parent / name
+                if asset.is_symlink():
+                    raise ValueError("Expected an ordinary preview file")
+                data = asset.read_bytes()
+                if hashlib.sha256(data).hexdigest()[:32] != name[:-4]:
+                    raise ValueError("Preview asset has changed")
+                assets[name] = "data:image/jpeg;base64," + base64.b64encode(
+                    data
+                ).decode("ascii")
+    return {"feed": feed, "assets": assets}
+
+
+BEGIN = "<!-- walkframe-history:start -->"
+END = "<!-- walkframe-history:end -->"
+
+
+def timeline(run):
+    """Lazy overlay for a local walkthrough in RUN/delivery/."""
+    if not _feed(run).exists():
+        return ""
+    feed = read_feed(run)
+    config = _portable(run, feed) if feed["done"] else {"root": "../preview/"}
+    template = TEMPLATE.with_name("timeline.html").read_text(encoding="utf-8")
+    page = _document(dict(config, overlay=True))
+    return BEGIN + template.replace("__TIMELINE_DOCUMENT__", _encode(page)) + END
+
+
+def tour_available(run, enabled):
+    if _feed(run).is_file():
+        _change(run, lambda data: data.update(tour=enabled))

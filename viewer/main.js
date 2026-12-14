@@ -504,7 +504,8 @@ function main() {
     if ($("dialog").open) compare(ref);
   };
   window.onkeydown = (e) => {
-    if ($("dialog").open || e.target.type === "range") return;
+    if (document.querySelector("dialog[open]") || e.target.type === "range")
+      return;
 
     if (e.key === "m" && mode !== "cloud") toggleMeasure();
     if (e.key === "Escape") toggleMeasure(false);
@@ -518,7 +519,7 @@ function main() {
     requestAnimationFrame(draw);
     const dt = Math.min(0.1, (t - last) * 0.001);
     last = t;
-    if ($("dialog").open) {
+    if (document.querySelector("dialog[open]")) {
       input.release();
       return;
     }
