@@ -36,6 +36,10 @@ libraries as well.
 | [Playwright for Python](https://github.com/microsoft/playwright-python/blob/main/LICENSE) | Apache-2.0. Browsers have their own terms. |
 | [FFmpeg](https://ffmpeg.org/legal.html) | Optional external command for camera playback. The base license is LGPL-2.1-or-later. Builds with GPL components such as libx264 are subject to GPL terms. |
 
+## Optional diffuse lighting
+
+The optional baker uses a separately installed [Blender Python module](https://pypi.org/project/bpy/). Blender is distributed under the GNU GPL. Walkframe runs the helper in a separate interpreter. No Blender binaries are included in the repository or exported viewer.
+
 ## Optional video analysis
 
 The [video evidence helper](scripts/video_evidence.py) expects a separate

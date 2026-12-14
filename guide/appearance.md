@@ -19,6 +19,8 @@ The included baker supports planar faces. For curved objects, unwrap the geometr
 
 ## Light and material
 
+See [light calibration and materials](relighting.md) for the `relight` command, optional Cycles baking, texture correction and procedural detail.
+
 Start with plausible colors, contact shadows and the major light sources. Avoid baking lighting into albedo twice. Compare render and input at the same camera. For each visible patch, estimate a robust, bounded log-color ratio between observation and render. Reject grazing angles, occlusion boundaries, clipped highlights and transient shadows. Smooth these corrections on the same surface, preserving the original fine texture. Bake them into vertex colors or a light map. Split lights-on and lights-off observations when available. Resolve inconsistent exposure before changing a material.
 
 For a louvered cabinet, brushed steel or fabric, choose the correct feature scale. Keep readable markings, signs and displays grounded in the footage. Generated text can be inaccurate.

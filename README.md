@@ -90,6 +90,7 @@ Open **`runs/demo/delivery/tour.html`** and walk around the pedestal. This examp
 
 - **Browser trouble?** Run `python -m playwright install chromium` and `export WALKFRAME_CHANNEL=chromium` in the activated environment. See [troubleshooting](guide/recovery.md).
 - **Synchronized playback** requires FFmpeg with libx264 and a browser with H.264 playback.
+- **More realistic lighting** is optional. [Fit lights from video, add surface detail or bake diffuse lighting with Cycles](guide/relighting.md). The finished tour runs without Blender.
 - **Optional models** can refine shapes and depth. [SAM 2 and Video Depth Anything Small](guide/video-evidence.md) require separate installation. The setup script downloads no model weights.
 
 <details>
@@ -108,6 +109,7 @@ python -m unittest discover -s tests
 npm test
 python tests/smoke.py
 python tests/preview_browser.py
+python tests/relight_browser.py
 python tests/flight_browser.py  # requires FFmpeg with libx264 and H.264 playback
 ```
 

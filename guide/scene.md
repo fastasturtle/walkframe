@@ -51,7 +51,7 @@ Start from [the synthetic gallery](../examples/gallery.json) as a schema referen
 
 For `mesh`, supply `vertices` as XYZ triples and `triangles` as triples of zero-based vertex indices. Use consistent winding. Supply `uv` pairs for textured meshes and optional `normals` triples, one per vertex. Split vertices at UV seams or sharp creases. The viewer computes smooth normals if omitted. The same triangles drive rendering, IDs, picking and GLB export. Panel baking still requires a panel. Use a local generator for [competing constructions](construction.md) and keep its inputs under the run.
 
-Each object accepts `position`, `rotation` (X,Y,Z values applied in YXZ order), `scale`, `color`, `metalness`, `roughness`, `texture` (relative path inside the run), `unlit`, `shadow` and `roof`. Roof parts disappear in orbit and do not cast the directional shadow. A textured panel defaults to unlit. Leave its tint white unless deliberate. Keep baked panels in world coordinates without extra transforms.
+Each object accepts `position`, `rotation` (X,Y,Z values applied in YXZ order), `scale`, `color`, `metalness`, `roughness`, `texture` (relative path inside the run), `unlit`, `shadow` and `roof`. Roof parts disappear in orbit and do not cast the directional shadow. A textured panel defaults to unlit unless it uses a surface profile or a positive de-lighting strength. See [surface, delight and bakeStep](relighting.md). Leave its tint white unless deliberate. Keep baked panels in world coordinates without extra transforms.
 
 ```json
 {

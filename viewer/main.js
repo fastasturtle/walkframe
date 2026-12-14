@@ -1,3 +1,5 @@
+import { applySurfaces } from "./surfaces.js";
+import { lightingControls } from "./calibration.js";
 import { illustrate } from "./illustrate.js";
 import { installFlight } from "./flight.js";
 import { advance, canStand, direction, motionInput } from "./navigation.js";
@@ -462,12 +464,14 @@ async function glb() {
 }
 function main() {
   root = createScene(spec, maps);
+  applySurfaces(spec, root);
   scene.add(root);
   bounds = new T.Box3().setFromObject(root);
   center = bounds.getCenter(new T.Vector3());
   radius = Math.max(1, bounds.getSize(new T.Vector3()).length());
   makeCloud();
   illuminate();
+  const calibration = lightingControls(spec, root, scene);
   camera.near = spec.near ?? Math.min(0.01, radius * 0.0008);
   camera.far = Math.max(100, 50 * radius, (pointRadius || 0) * 100);
   $("title").textContent = document.title = spec.title || "Walkframe";
@@ -597,6 +601,7 @@ function main() {
     }
   }
   window.walkframe = {
+    calibration,
     geometryDigest,
     effects,
     inventory: () => inventory(root),

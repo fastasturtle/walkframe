@@ -37,7 +37,9 @@ def safe(run, name):
     return f
 
 
-def bundle(run, survey=False, private=False):
+def bundle(run, survey=False, private=False, *, prepare=False):
+    from .relight import photo_uri, signature
+
     views = read(run / "cameras.json") if (run / "cameras.json").exists() else []
     cloud = read(run / "cloud.json") if (run / "cloud.json").exists() else []
     spec = (
@@ -61,7 +63,7 @@ def bundle(run, survey=False, private=False):
     if report and not survey and report["geometry"] != digest:
         print("Geometry changed. Ignoring stale maps until you run bake again.")
         report = {}
-    for o in spec["objects"]:
+    for index, o in enumerate(spec["objects"], 1):
         if (
             not o.get("id")
             or not isinstance(o["id"], str)
@@ -70,10 +72,29 @@ def bundle(run, survey=False, private=False):
             raise ValueError("Use nonempty, safe string IDs")
         if "group" in o and (not isinstance(o["group"], str) or not o["group"].strip()):
             raise ValueError("Use nonempty string group IDs")
-        if o.get("texture"):
-            textures[o["id"]] = uri(safe(run, o.pop("texture")))
+        texture = o.pop("texture", None)
+        coverage = None
         if o["id"] in report.get("maps", {}) and o.get("useBake", True):
-            textures[o["id"]] = uri(safe(run, report["maps"][o["id"]]["file"]))
+            texture = report["maps"][o["id"]]["file"]
+            coverage = run / "baked" / f"{index}-coverage.png"
+        if texture:
+            path = safe(run, texture)
+            strength = o.get("delight", 0)
+            textures[o["id"]] = (
+                photo_uri(path, strength, coverage) if strength else uri(path)
+            )
+            if o["kind"] == "panel":
+                o.setdefault("unlit", not (strength or o.get("surface")))
+    stamp = signature(digest, textures)
+    if not prepare and not survey and (run / "relight.json").exists():
+        fit = read(run / "relight.json")
+        if fit["signature"] == stamp:
+            if fit["cycles"]:
+                spec["irradiance"] = fit["irradiance"]
+            else:
+                spec["lightWeights"] = fit["weights"]
+        else:
+            print("Ignoring stale illumination. Run relight again.")
     refs = []
     if not survey and not private:
         choices = spec.pop("compare", None)
@@ -95,6 +116,8 @@ def bundle(run, survey=False, private=False):
         "cloud": [] if private else cloud,
         "poses": [] if private else views,
     }
+    if prepare:
+        return dict(data, lightSignature=stamp)
     return pack(data, "" if survey or private else timeline(run))
 
 
@@ -127,10 +150,13 @@ process.stdout.write(out.outputFiles[0].contents);""",
         ("Three.js", ROOT / "node_modules/three/LICENSE"),
         ("LTC lookup tables", ROOT / "viewer/LTC-LICENSE.txt"),
     ]
-    bundle = "".join(
-        f"/*! {label}\n{path.read_text(encoding='utf-8')}*/\n"
-        for label, path in notices
-    ) + bundle
+    bundle = (
+        "".join(
+            f"/*! {label}\n{path.read_text(encoding='utf-8')}*/\n"
+            for label, path in notices
+        )
+        + bundle
+    )
     # Replace placeholders before inserting any binary payload. Do not edit the final HTML.
     prefix, rest = template.split("__DATA__")
     middle, end = rest.split("__SCRIPT__")

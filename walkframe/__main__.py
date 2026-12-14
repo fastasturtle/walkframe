@@ -80,6 +80,17 @@ def main():
     sub.add_parser(
         "parallax", help="Report inconsistent motion on mapped panels after bake"
     )
+    light = sub.add_parser(
+        "relight", help="Fit light RGB gains or bake Cycles lighting"
+    )
+    light.add_argument("--cycles-python", help="Python executable with bpy and numpy")
+    light.add_argument(
+        "--local", action="store_true", help="fit smooth residual gains after Cycles"
+    )
+    light.add_argument("--samples", type=int, default=16)
+    light.add_argument(
+        "--views", type=int, default=12, help="fit frames per clip, 0 to bake only"
+    )
     kit = sub.add_parser("build")
     kit.add_argument(
         "--private",
@@ -168,6 +179,10 @@ def reconstruct(args):
         panel_report(run)
     elif args.action == "frameset":
         frameset(run, args.per_clip, args.split, args.effects)
+    elif args.action == "relight":
+        from .relight import relight
+
+        relight(run, args.cycles_python, args.samples, args.views, local=args.local)
     elif args.action == "build":
         build(run, private=args.private, html_only=args.html_only)
     elif args.action == "probe":
