@@ -1,6 +1,6 @@
 # Walkframe
 
-An agent starter kit for turning ordinary RGB videos into an editable, textured 3D space and an offline, Street View–style walkthrough. One request can include several passes of fitting, rendering and correction.
+An agent starter kit for turning ordinary RGB videos into an editable, textured 3D space and an offline, Street View–style walkthrough. One request triggers repeated visual review, scene-specific coding, material experiments and rerendering by the agent.
 
 ## Give the agent a video
 
@@ -41,6 +41,7 @@ For manual setup, install `requirements.txt` in a virtual environment, run `npm 
 | Guide | Purpose |
 | --- | --- |
 | [First pass](guide/first-pass.md) | How an agent handles a bare video attachment |
+| [Iteration playbook](guide/iteration.md) | How the agent invents and verifies scene-specific improvements |
 | [Workflow](guide/workflow.md) | Commands and the agent's scene-building loop |
 | [Scene format](guide/scene.md) | Coordinate frames, independent parts and custom geometry |
 | [Appearance](guide/appearance.md) | Visibility masks, local registration, material detail and lighting |

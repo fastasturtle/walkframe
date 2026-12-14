@@ -11,6 +11,16 @@ from walkframe.publish import safe
 
 
 class Tools(unittest.TestCase):
+    def test_compare_requires_same_view_and_pixels(self):
+        from walkframe.passes import signature
+
+        view = {"f": 320, "check": True}
+        image = np.zeros((4, 4, 3), np.uint8)
+        original = signature(view, image)
+        self.assertNotEqual(original, signature(dict(view, f=300), image))
+        self.assertNotEqual(original, signature(dict(view, check=False), image))
+        self.assertNotEqual(original, signature(view, image + 1))
+
     def setUp(self):
         self.views = [
             {

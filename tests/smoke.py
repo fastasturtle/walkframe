@@ -90,6 +90,16 @@ def smoke(run):
     build(run)
     review(run)
     assert len(read(run / "review/metrics.json")["views"]) == 2
+    # Change one object and keep the comparison poses fixed.
+    spec["objects"][1]["color"] = "#1111fa"
+    write(run / "scene.json", spec)
+    build(run, html_only=True)
+    review(run)
+    passes = run / "passes"
+    assert read(passes / "0001/scene.json")["objects"][1]["color"] == "#fa1111"
+    assert read(passes / "0002/metrics.json")["previous"] == "0001"
+    assert all("delta" in row for row in read(passes / "0002/metrics.json")["views"])
+    assert len(list((passes / "0002").glob("compare-*.png"))) == 2
     with browser(file) as p:
         p.locator("#next").click()
         assert "2 / 2" in p.locator("#place").inner_text()

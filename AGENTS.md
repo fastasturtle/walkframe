@@ -14,7 +14,19 @@ The target is the level of a carefully reconstructed, textured room that holds u
 2. Read [the first-pass checklist](guide/first-pass.md), [the workflow](guide/workflow.md) and [the scene format](guide/scene.md). Install missing dependencies locally if needed. Use a fresh directory under `runs/`. Never overwrite previous good work. Plan for more than one reconstruction and rendering pass.
 3. If the user passed paths, use them directly. Otherwise use the relevant clips in `input/`. Group by physical location, check for cuts, and keep camera intrinsics separate across clips or lens changes. Ask only if a real ambiguity blocks progress.
 
-## Work autonomously through the loop
+## One request, multiple experiments
+
+A bare video starts the entire loop. You are responsible for finding defects and inventing improvements specific to this scene. The scripts provide the baseline. A successful build, a metrics report or a list of promising next steps is insufficient. Run the next useful experiment yourself without waiting for another prompt.
+
+1. **Establish evidence.** Use general algorithms to recover cameras and a first editable scene. Freeze comparison poses and save a baseline. Keep the best working build available.
+2. **Look at the images yourself.** Use vision to compare source frames, same-pose renders, close crops and motion between stops. Open the comparison images. Identify what looks wrong, where, and what visible evidence could distinguish competing explanations.
+3. **Design a scene-specific intervention.** Pick the most consequential mismatch. Invent and run custom code where useful. You may write a new solver, model a particular object procedurally, use repeated instances, exploit accidental lighting changes or replace the starter entirely. Test the hypothesis on this footage. If the obvious fix fails, use a different cue.
+4. **Consider image generation in every appearance pass.** When it can help, use available, authorized image tools on your own initiative to create and test material or texture candidates. Apply them to the actual 3D surfaces. Follow [appearance](guide/appearance.md) for privacy, provenance and validation. If a tool is unavailable, keep going with the best available alternative.
+5. **Rebuild and inspect again.** Recalculate masks, textures, contacts and baked lighting affected by the change. Compare the candidate with the source, the previous pass and the best version so far. Check the same details from new angles. Retain the improvement or revert it, log the evidence, and return to step 2.
+
+Complete at least one visual diagnosis, intervention and rerender after the baseline on a feasible reconstruction. Continue while significant defects have promising fixes. Stop when further tests no longer improve the result or a concrete limit prevents progress. A weak attempt is a reason to try another approach when one is available. See [the iteration playbook](guide/iteration.md).
+
+## Reconstruction checklist
 
 - Extract contact sheets. Actually look at them. Write a shot-by-shot coverage list and inventory of large structures, furniture, appliances, fixtures, small props and occlusions. Check counts across views and identify duplicates. Save this under the run.
 - Recover cameras. Inspect missing intervals, weak components and sparse geometry. If registration fails, retry during this session. See [recovery](guide/recovery.md). Use more frames around fast turns. Establish one coordinate system and plausible scale. Freeze comparison poses before tuning geometry.

@@ -7,6 +7,7 @@ import numpy as np
 
 from .cameras import read, write
 from .geometry import audit, project
+from .passes import save_view, start_pass
 from .patches import gray, lowpass, merge
 from .publish import browser, bundle, geometry_digest, unpack
 
@@ -144,6 +145,7 @@ def review(run):
         raise ValueError("Select compare frames or set check flags before starting.")
     out = run / "review"
     out.mkdir(exist_ok=True)
+    dest, prior, old = start_pass(run)
     report = []
     with browser(run / "delivery/tour.html") as page:
         for v in selected:
@@ -157,6 +159,7 @@ def review(run):
                 str(out / v["name"]), np.hstack([a, b]), [cv.IMWRITE_JPEG_QUALITY, 94]
             )
             report.append(dict(name=v["name"], check=v["check"], **score(a, b)))
+            save_view(dest, prior, old, v, a, b, report[-1])
     checks = [row for row in report if row["check"]]
     means = (
         {
@@ -166,5 +169,16 @@ def review(run):
         if checks
         else {}
     )
-    write(out / "metrics.json", {"views": report, "checks": means})
+    summary = {
+        "pass": dest.name,
+        "previous": prior.name if prior else None,
+        "views": report,
+        "checks": means,
+    }
+    write(dest / "scene.json", spec)
+    write(dest / "metrics.json", summary)
+    write(out / "metrics.json", summary)
+    print(
+        "Visual review:", dest, "matched views:", sum("delta" in row for row in report)
+    )
     print("Check views:", len(checks), means)

@@ -21,7 +21,16 @@ The included baker supports planar faces. For curved objects, unwrap the geometr
 
 Start with plausible colors, contact shadows and the major light sources. Avoid baking lighting into albedo twice. Compare render and input at the same camera. For each visible patch, estimate a robust, bounded log-color ratio between observation and render. Reject grazing angles, occlusion boundaries, clipped highlights and transient shadows. Smooth these corrections on the same surface, preserving the original fine texture. Bake them into vertex colors or a light map. Split lights-on and lights-off observations when available. Resolve inconsistent exposure before changing a material.
 
-For a louvered cabinet, brushed steel or fabric, choose the correct feature scale. Free generated detail can help on an unsupported surface if the user wants it. Keep readable markings, signs and displays grounded in the footage. Generated text can be inaccurate. Record which details were synthesized.
+For a louvered cabinet, brushed steel or fabric, choose the correct feature scale. Keep readable markings, signs and displays grounded in the footage. Generated text can be inaccurate.
+
+## Image generation inside the loop
+
+Decide which material would benefit from synthesis during visual review. Use image generation proactively when appropriate. For example, a distant fabric swatch may show the hue and weave direction but lack enough pixels to tile a chair. Generate a flat, evenly illuminated material at the observed scale. Use local tools or a text-only description with an authorized image tool when footage must stay local. Respect the user's constraints on external services. Do not send private frames or crops without permission.
+
+- Keep the measured source and generated candidate separate. Record the prompt, provenance, UV scale and affected surfaces under the run.
+- Apply the map through the scene material or UVs. Rebuild the viewer and GLB and inspect them in motion. Check seams, stretching, duplicated handles, false highlights and inconsistent grain scale. A generated beauty shot cannot validate or replace a render.
+- Evaluate the same object in multiple views. If synthesis changes identity, adds structure unsupported by parallax or obscures a real marking, reject it. Try a tighter material description, a better unwrap or an observed crop.
+- If the footage already resolves the surface, preserve its real detail. If image generation is unavailable, use registered source patches or procedural materials. Never treat synthetic pixels as measurements in the next geometry fit.
 
 ## Experimental paths
 

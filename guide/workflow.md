@@ -51,7 +51,7 @@ python -m walkframe "$R" sweep sign --span 0.08
 
 ## 4. Finish the job
 
-Rebuild after every geometry change. Archive earlier candidate scenes and metrics under the run. Review writes into the same folder each time.
+Rebuild after every geometry change. Archive earlier candidate scenes and metrics under the run. Each review saves a numbered snapshot under `passes/` and refreshes `review/`. See [the iteration playbook](iteration.md).
 
 ```sh
 python -m walkframe "$R" bake
@@ -71,4 +71,4 @@ Open the HTML, visit every stop, turn toward the original camera, then look back
 | `marks.json`, `landmarks.json`, `scene.json` | Agent observations, triangulation results and editable scene |
 | `inventory.json`, `audit.json`, `proposals.json`, `sweeps/` | Part bounds, structural warnings and alignment hypotheses |
 | `masks/`, `baked/` | Visible surface IDs, texture candidates and coverage |
-| `review/`, `delivery/` | Diagnostics and distributable artifacts |
+| `passes/`, `review/`, `delivery/` | Saved iterations, latest diagnostics and distributable artifacts |
