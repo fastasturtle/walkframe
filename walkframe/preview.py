@@ -73,6 +73,8 @@ def _output(path):
 
 def _document(config):
     html = TEMPLATE.read_text(encoding="utf-8")
+    license_text = (TEMPLATE.parents[1] / "LICENSE").read_text(encoding="utf-8")
+    html = html.replace("__WALKFRAME_LICENSE__", license_text)
     assert html.count("__PREVIEW_CONFIG__") == 1
     return html.replace("__PREVIEW_CONFIG__", _encode(config))
 

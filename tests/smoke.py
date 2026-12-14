@@ -13,8 +13,14 @@ from walkframe.baking import bake, raster, review
 from walkframe.cameras import read, write
 from walkframe.competition import compare
 from walkframe.preview import read_feed, start
-from walkframe.publish import browser, build, geometry_digest
+from walkframe.publish import ROOT, browser, build, geometry_digest
 from walkframe.visuals import layer
+
+
+def check_notices(file):
+    html = file.read_text(encoding="utf-8")
+    for path in ("LICENSE", "node_modules/three/LICENSE", "viewer/LTC-LICENSE.txt"):
+        assert (ROOT / path).read_text(encoding="utf-8") in html, path
 
 
 def smoke(run):
@@ -81,6 +87,7 @@ def smoke(run):
     # Paint the occlusion into the source images as an independent red layer.
     build(run, html_only=True)
     file = run / "delivery/tour.html"
+    check_notices(file)
     with browser(file) as p:
         before = raster(p, cams[5], True)
         color = raster(p, cams[5], False)
@@ -201,6 +208,7 @@ def smoke(run):
         info["accessors"][info["meshes"][1]["primitives"][0]["indices"]]["count"] == 6
     )
     build(run, private=True, html_only=True)
+    check_notices(file)
     with browser(file) as p:
         assert p.evaluate("walkframe.geometryDigest") == geometry_digest(run)
         assert p.locator("#compare").is_disabled()

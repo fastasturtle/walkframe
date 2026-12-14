@@ -1,30 +1,78 @@
 # Walkframe
 
-An agent starter kit for turning ordinary RGB videos into an editable, textured 3D space and an offline, free-roaming first-person viewer. One request triggers repeated visual review, scene-specific coding, material experiments and rerendering by the agent.
+Turn a phone video of a room into **a 3D walkthrough you can open offline** and **a model you can edit**.
 
-## Give the agent a video
+Explore the room from angles you never filmed. Check the model against the original footage, then try a different furniture layout in a 3D editor.
 
-1. Open this checkout in a coding agent that reads [AGENTS.md](AGENTS.md).
-2. Attach a clip, give its local path, or put clips in `input/`.
-3. Start the session. If the client requires a message, **“Go”** is enough.
+**Bring a coding agent that can inspect images, edit files and run commands.** Walkframe estimates camera positions, projects textures and renders the scene. The agent builds the walls and objects, then checks them against the footage. You can [try the viewer without an agent](#try-the-viewer-without-a-video).
 
-An agent that does not read repository instructions automatically can be pointed to `AGENTS.md`. The user does not need to specify a reconstruction technique, camera position, floor plan or dimensions. Files on disk alone do not start an agent.
+## Reconstruct your first room
 
-The agent authors the actual scene, inspects source frames and makes corrections. This repository provides tools for camera solving, geometry estimation, masked texturing, tests and packaging. It does not contain a pretrained video-to-room model. The intended quality is an ambitious target, and results depend on coverage, camera motion and agent capabilities.
+Use macOS or Linux with Python 3.11–3.14, Node.js 20+ and npm. You need a compatible PyCOLMAP wheel and a WebGL2-capable browser.
 
-## What you get
+1. **Get the project.** Clone it or download the ZIP from GitHub and unpack it.
 
-- A [live preview](guide/preview.md) at the start of the run. Follow camera paths, wireframes, depth maps and comparisons. Pause to zoom in or browse the history. Replay the process offline after the run ends.
-- A standalone HTML file with free movement, a live floor plan, an orbit view with a movable pivot, an optional point cloud, measurement and a source/render comparison slider.
-- A calibrated video and render comparison with playback, a draggable wipe and downloadable frame pairs when original footage and FFmpeg are available. Use **V** to open it.
-- An editable GLB with embedded textures and named parts.
-- A local working scene, calibration data, coverage masks, comparison images and a record of what was estimated.
+   ```sh
+   git clone https://github.com/fastasturtle/walkframe.git
+   cd walkframe
+   ```
 
-The default location is `runs/<name>/delivery/`. Raw footage, reconstructions and outputs stay local. The comparison viewer embeds selected frames. Click **History** or press **H** in the walkthrough to open the live timeline. A completed walkthrough includes its offline replay when a preview was started. Use `build --private` to omit embedded video, history, comparison images, camera tracks and the point cloud. Review the textures and geometry before sharing any output.
+2. **Open the folder in your coding agent.** Give it a local video path, or create `input/` and put one or more clips of the same room there. The agent can run the [setup script](scripts/setup.sh) for you.
 
-## Try the viewer without footage
+3. **Start the reconstruction.** If the agent reads [AGENTS.md](AGENTS.md) automatically and your clips are in `input/`, just say **Go**. Otherwise, try this prompt.
 
-Use Python 3.11–3.14 with wheels available for PyCOLMAP, Node 20+ and a WebGL2-capable Chrome or Chromium. On macOS or Linux:
+   > Read AGENTS.md and reconstruct the room from the videos in input/. Show me the live preview, deliver an offline walkthrough and an editable GLB, and tell me what you had to estimate.
+
+4. **Open the preview link.** Watch the agent compare renders with your video. Choose **Open 3D** once the first walkthrough is ready.
+
+### Filming tips
+
+Walk slowly and keep some of the same objects in view as you move. Take a few steps sideways to reveal depth. Show important objects from several angles. Fast pans, mirrors and hidden surfaces can lead to missing or misplaced details.
+
+A floor plan is optional. For approximate measurements in metres, give the agent one known length, such as the width of a door. Otherwise the viewer uses scene units.
+
+## Open the result
+
+For a run named `studio`, look in `runs/studio/`.
+
+| File | Purpose |
+| --- | --- |
+| `delivery/tour.html` | Open the finished walkthrough in Chrome or Chromium, offline. |
+| `delivery/tour.glb` | Edit named parts and textures in a 3D editor such as Blender. |
+| `scene.json` | Revise the [scene description](guide/scene.md). Keep the textures alongside it. |
+| `preview/index.html` | Follow the build or replay it later. The agent can also choose a custom path. |
+
+### Walk around and check the reconstruction
+
+| Action | Controls |
+| --- | --- |
+| Move and look | **W A S D** to move, drag to look, scroll to zoom. On touchscreens, hold the on-screen buttons. |
+| Change height or speed | **Q / E** to lower or raise the camera, **Shift** to move faster. |
+| Inspect the layout | Choose **Model** to orbit the room or **Points** to see recovered points. **W A S D** moves the orbit center. **↺** resets the view. |
+| Check a distance | Press **M**, then select two surfaces. |
+| Compare with the recording | **Compare** shows matched stills. **V** opens synchronized playback when available. Choose **Wipe** and drag the divider. |
+| See how the scene was built | Press **H** to open the reconstruction history when available. |
+
+If something looks wrong, give the agent a timestamp and a specific correction.
+
+> At 18 seconds the chair blocks the desk in the model. Check its angle from the window and the doorway, then show me both versions.
+
+## Before sharing
+
+**A regular tour can contain your footage.** It may embed selected frames, silent video, history, camera positions and a point cloud. Walkframe runs locally. Check what your coding agent sends to its provider before giving it sensitive material.
+
+Ask the agent for a private build to omit those references, or run the commands below. **Save a copy of the original delivery first.** A rebuild overwrites it.
+
+```sh
+source .venv/bin/activate
+python -m walkframe runs/studio build --private
+```
+
+Check textures and geometry for faces, screens and personal details before sharing either file. The separate preview and working files still contain source material.
+
+## Try the viewer without a video
+
+Run these commands from the project folder to build the [synthetic gallery](examples/gallery.json). Setup installs the dependencies and downloads Chromium if it cannot find Chrome.
 
 ```sh
 bash scripts/setup.sh
@@ -34,37 +82,33 @@ cp examples/gallery.json runs/demo/scene.json
 python -m walkframe runs/demo build
 ```
 
-Open `runs/demo/delivery/tour.html`. The synthetic gallery demonstrates the scene API. Source comparisons and points become available with real cameras and images. Hold **WASD** to move relative to your view, **Q/E** to lower or raise it and **Shift** to move faster. Drag to turn, scroll to zoom and use **←/→** to turn without a mouse. The on-screen keys also work by touch. In **Model** and **Points**, WASD moves the orbit center along with the camera. Each mode remembers its view. Use **↺** to reset the active mode. Press **M** and select two surfaces to measure. Measurements are in scene units unless you supply a scale.
+Open **`runs/demo/delivery/tour.html`** and walk around the pedestal. This example starts from a hand-authored scene. Footage comparisons and camera points require a real capture.
 
-For manual setup, install `requirements.txt` in a virtual environment, run `npm ci`, and install a browser with `python -m playwright install chromium`. Set `WALKFRAME_CHANNEL=chromium` for Playwright's browser or `WALKFRAME_CHANNEL=chrome` for local Chrome. Once dependencies are installed, reconstruction and viewing run locally.
+- **Browser trouble?** Run `python -m playwright install chromium` and `export WALKFRAME_CHANNEL=chromium` in the activated environment. See [troubleshooting](guide/recovery.md).
+- **Synchronized playback** requires FFmpeg with libx264 and a browser with H.264 playback.
+- **Optional models** can refine shapes and depth. [SAM 2 and Video Depth Anything Small](guide/video-evidence.md) require separate installation. The setup script downloads no model weights.
 
-## Field manual
+<details>
+<summary>Developer guides and tests</summary>
 
-| Guide | Purpose |
-| --- | --- |
-| [Live preview](guide/preview.md) | Local progress images, custom callbacks and replay controls |
-| [First pass](guide/first-pass.md) | How an agent handles a bare video attachment |
-| [Iteration playbook](guide/iteration.md) | How the agent invents and verifies scene-specific improvements |
-| [Construction review](guide/construction.md) | Per-instance crops, structural changes, fitting and comparison across saved passes |
-| [SAM 2 and video depth](guide/video-evidence.md) | Scene-wide local mask tracking, depth alignment, attachment checks and per-instance selection |
-| [Workflow](guide/workflow.md) | Commands and the agent's scene-building loop |
-| [Scene format](guide/scene.md) | Coordinate frames, independent parts and custom geometry |
-| [Appearance](guide/appearance.md) | Visibility masks, local registration, material detail and lighting |
-| [Camera playback](guide/flight.md) | Video and render comparison, calibrated evaluation pairs, parallax checks and optional lighting |
-| [Research directions](guide/experiments.md) | Nine experiments with original sources, costs and validation criteria |
-| [Quality](guide/quality.md) | Acceptance checks, comparison metrics and lessons from a real room |
-| [Recovery](guide/recovery.md) | Remedies for weak registration, drift, broken textures and browser problems |
+Start with the [first pass](guide/first-pass.md), [command workflow](guide/workflow.md) and [scene format](guide/scene.md). Run `python -m walkframe RUN --help` for the CLI. The `build` command expects an existing scene.
 
-## Development
+- [Progress and replay](guide/preview.md) and [camera playback](guide/flight.md)
+- [Iteration](guide/iteration.md), [object construction](guide/construction.md) and [video evidence](guide/video-evidence.md)
+- [Materials and lighting](guide/appearance.md), [quality checks](guide/quality.md) and [experiments](guide/experiments.md)
+
+After setup, run the tests from the project folder.
 
 ```sh
 python -m unittest discover -s tests
 npm test
 python tests/smoke.py
 python tests/preview_browser.py
-python tests/flight_browser.py  # needs FFmpeg with libx264 and H.264 playback
+python tests/flight_browser.py  # requires FFmpeg with libx264 and H.264 playback
 ```
 
-The smoke test creates a temporary synthetic scene and checks foreground occlusion, texture isolation, stale geometry detection, per-instance comparisons across different builders, mobile navigation, a private build and GLB export. See `python -m walkframe RUN --help` for the CLI.
+</details>
 
-You can replace any part of the starter. Keep a comparable baseline and show that the result improves on the actual footage.
+## License
+
+Walkframe is available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for the viewer, tools and optional models. Use footage and textures you have permission to share.

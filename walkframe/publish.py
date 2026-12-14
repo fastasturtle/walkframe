@@ -121,8 +121,16 @@ process.stdout.write(out.outputFiles[0].contents);""",
         stdout=subprocess.PIPE,
         check=True,
     ).stdout.decode()
-    license_text = (ROOT / "node_modules/three/LICENSE").read_text()
-    bundle = "/*! Three.js\n" + license_text + "*/\n" + bundle
+    # The offline viewer redistributes code and LTC tables even in private builds.
+    notices = [
+        ("Walkframe", ROOT / "LICENSE"),
+        ("Three.js", ROOT / "node_modules/three/LICENSE"),
+        ("LTC lookup tables", ROOT / "viewer/LTC-LICENSE.txt"),
+    ]
+    bundle = "".join(
+        f"/*! {label}\n{path.read_text(encoding='utf-8')}*/\n"
+        for label, path in notices
+    ) + bundle
     # Replace placeholders before inserting any binary payload. Do not edit the final HTML.
     prefix, rest = template.split("__DATA__")
     middle, end = rest.split("__SCRIPT__")

@@ -4,6 +4,8 @@
 !/AGENTS.md
 !/CLAUDE.md
 !/README.md
+!/LICENSE
+!/THIRD_PARTY_NOTICES.md
 !/requirements.txt
 !/package.json
 !/package-lock.json
@@ -37,3 +39,8 @@
 *.db
 *.bin
 .env*
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.onnx

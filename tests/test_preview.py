@@ -33,6 +33,8 @@ class PreviewTests(unittest.TestCase):
         broadcast(run, lambda: self.fail("Inactive callback ran"), "unused")
         self.assertFalse(run.exists())
         page = start(run, "</script><img src=x>", out=run.parent / "demo.html")
+        license_text = (Path(__file__).resolve().parents[1] / "LICENSE").read_text()
+        self.assertIn(license_text, page.read_text())
         self.assertIn("two%20clips/preview/", page.read_text())
         folder = run / "frames"
         folder.mkdir()
@@ -53,6 +55,7 @@ class PreviewTests(unittest.TestCase):
         finish(run, archive)
         self.assertFalse(active(run))
         content = archive.read_text()
+        self.assertIn(license_text, content)
         self.assertIn("data:image/jpeg;base64,", content)
         self.assertNotIn("</script><img", content)
         self.assertNotIn(str(run), content)
