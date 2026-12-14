@@ -1,6 +1,6 @@
 # Nine experiments for a more faithful walkthrough
 
-These are research directions for future passes. None of the experiments below has been enabled in the baseline. Pick one visible failure and run a controlled comparison. Keep the references and cameras fixed. Save the original, the candidate and a diagnostic image to [History](preview.md). Review additional views and a slow camera move before keeping a change.
+These are research directions for future passes. The first two are available as [optional viewer effects](flight.md) and disabled by default. The other directions remain experiments. Pick one visible failure and run a controlled comparison. Keep the references and cameras fixed. Save the original, the candidate and a diagnostic image to [History](preview.md). Review additional views and a slow camera move before keeping a change.
 
 ## Keep the scene and textures fixed
 

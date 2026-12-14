@@ -51,6 +51,28 @@ def main():
     sub.add_parser("survey")
     sub.add_parser("fit")
     sub.add_parser("bake")
+    path = sub.add_parser(
+        "flight", help="Prepare synchronized video playback before a build"
+    )
+    path.add_argument(
+        "paths", type=Path, nargs="+", help="Original clips in extraction order"
+    )
+    pairs = sub.add_parser("frameset", help="Export calibrated pairs for visual review")
+    pairs.add_argument(
+        "--effects",
+        action="store_true",
+        help="Include supported ambient occlusion and authored area lights",
+    )
+    pairs.add_argument("--per-clip", type=int, default=10)
+    pairs.add_argument("--split", choices=["fit", "check"], default="fit")
+    path.add_argument(
+        "--no-refine",
+        action="store_true",
+        help="Interpolate between registered anchors only",
+    )
+    sub.add_parser(
+        "parallax", help="Report inconsistent motion on mapped panels after bake"
+    )
     kit = sub.add_parser("build")
     kit.add_argument(
         "--private",
@@ -99,6 +121,7 @@ def reconstruct(args):
     from .baking import bake, review
     from .cameras import export, extract, read, solve, write
     from .competition import compare
+    from .flight import encode, frameset
     from .geometry import fit_landmarks
     from .probe import probe
     from .publish import build
@@ -126,6 +149,14 @@ def reconstruct(args):
         print(run / "landmarks.json")
     elif args.action == "bake":
         bake(run)
+    elif args.action == "flight":
+        encode(run, args.paths, not args.no_refine)
+    elif args.action == "parallax":
+        from .tracking import panel_report
+
+        panel_report(run)
+    elif args.action == "frameset":
+        frameset(run, args.per_clip, args.split, args.effects)
     elif args.action == "build":
         build(run, private=args.private, html_only=args.html_only)
     elif args.action == "probe":

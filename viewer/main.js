@@ -1,3 +1,4 @@
+import { installFlight } from "./flight.js";
 import { advance, canStand, direction, motionInput } from "./navigation.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -5,9 +6,8 @@ import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { createScene, inventory, setView } from "./scene.js";
 
 const $ = (id) => document.getElementById(id);
-const { spec, textures, cloud, poses, refs, geometryDigest } = JSON.parse(
-  $("data").textContent,
-);
+const { spec, textures, cloud, poses, refs, geometryDigest, tracks } =
+  JSON.parse($("data").textContent);
 const renderer = new T.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.setSize(innerWidth, innerHeight);
@@ -352,7 +352,8 @@ function slide() {
   $("source").style.clipPath = "inset(0 " + (100 - $("slide").value) + "% 0 0)";
   $("divider").style.left = $("slide").value + "%";
 }
-function imageFromView(view, mask = false) {
+let effects;
+function imageFromView(view, mask = false, appearance = false) {
   const cam = new T.PerspectiveCamera(60, 1, camera.near, camera.far);
   setView(cam, view);
   const out = new T.WebGLRenderTarget(view.w, view.h, {
@@ -393,7 +394,14 @@ function imageFromView(view, mask = false) {
       scene.background = new T.Color(0);
     } else out.texture.colorSpace = T.SRGBColorSpace;
     renderer.setRenderTarget(out);
-    renderer.render(scene, cam);
+    const prev = { ...effects.state };
+    if (!appearance && prev.area) effects.set({ area: false });
+    try {
+      renderer.render(scene, cam);
+      if (!mask && appearance) effects.shade(cam);
+    } finally {
+      if (!appearance && prev.area) effects.set(prev);
+    }
     const pixels = new Uint8Array(view.w * view.h * 4);
     renderer.readRenderTargetPixels(out, 0, 0, view.w, view.h, pixels);
     const c = document.createElement("canvas");
@@ -428,7 +436,7 @@ function compare(i) {
     w = Math.min(innerWidth * 0.87, (innerHeight * 0.71 * v.w) / v.h, 850);
   $("pair").style.width = w + "px";
   $("pair").style.aspectRatio = v.w + "/" + v.h;
-  $("render").src = imageFromView(v);
+  $("render").src = imageFromView(v, false, true);
   $("source").src = v.photo;
   $("ref").textContent =
     "Clip " +
@@ -513,6 +521,49 @@ function main() {
   select(
     !$("walk").disabled ? "walk" : root.children.length ? "orbit" : "cloud",
   );
+  let saved;
+  effects = installFlight({
+    renderer,
+    scene,
+    tracks,
+    options: spec.lighting,
+    near: camera.near,
+    far: camera.far,
+    refresh: () => version++,
+    enter() {
+      input.release();
+      saved = [
+        root.visible,
+        points.visible,
+        marks.visible,
+        root.children.map((o) => o.visible),
+      ];
+      root.visible = true;
+      points.visible = marks.visible = false;
+      root.children.forEach((o) => (o.visible = true));
+    },
+    draw(cam, track, pose, fx) {
+      const { w, h } = pose.near;
+      if (
+        canvas.width !== w ||
+        canvas.height !== h ||
+        renderer.getPixelRatio() !== 1
+      ) {
+        renderer.setPixelRatio(1);
+        renderer.setSize(w, h, false);
+      }
+      renderer.render(scene, cam);
+      fx.shade(cam);
+    },
+    exit() {
+      [root.visible, points.visible, marks.visible] = saved;
+      root.children.forEach((o, i) => (o.visible = saved[3][i]));
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+      renderer.setSize(innerWidth, innerHeight);
+      input.release();
+      version++;
+    },
+  });
   let last = 0,
     state = "";
   function draw(t) {
@@ -540,11 +591,13 @@ function main() {
     ].join(",");
     if (key !== state || measure) {
       renderer.render(scene, camera);
+      if (mode !== "cloud") effects.shade(camera);
       state = key;
     }
   }
   window.walkframe = {
     geometryDigest,
+    effects,
     inventory: () => inventory(root),
     imageFromView,
     glb,

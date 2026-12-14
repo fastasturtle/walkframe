@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .cameras import read, write
+from .flight import playback
 from .geometry import audit
 from .preview import broadcast, status, timeline, tour_available
 
@@ -87,6 +88,7 @@ def bundle(run, survey=False, private=False):
         spec.pop("compare", None)
     data = {
         "spec": spec,
+        "tracks": [] if survey or private else playback(run, views),
         "geometryDigest": digest,
         "textures": textures,
         "refs": refs,
@@ -112,7 +114,7 @@ def pack(data, history=""):
             "--input-type=module",
             "-e",
             """import {build} from 'esbuild';
-const out=await build({entryPoints:['viewer/main.js'],bundle:true,format:'iife',write:false,minify:true,legalComments:'inline'});
+const out=await build({entryPoints:['viewer/main.js'],loader:{'.css':'text'},bundle:true,format:'iife',write:false,minify:true,legalComments:'inline'});
 process.stdout.write(out.outputFiles[0].contents);""",
         ],
         cwd=ROOT,

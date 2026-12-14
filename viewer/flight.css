@@ -1,0 +1,324 @@
+#flightOpen,
+#flightLight {
+  position: fixed;
+  left: 18px;
+  top: 82px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  z-index: 2;
+  background: #141e23ed;
+  color: white;
+  border: 1px solid #fff3;
+  border-radius: 22px;
+  padding: 10px 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#flightOpen span {
+  font-size: 11px;
+  color: #cefa76;
+}
+#flightLight {
+  top: 130px;
+  font-size: 12px;
+}
+#flightLight[aria-pressed="true"] {
+  color: #1a2226;
+  background: #d4fc78;
+}
+#flightOpen[hidden],
+#flightLight[hidden],
+#flight [hidden] {
+  display: none !important;
+}
+#flight {
+  width: 98vw;
+  height: 97dvh;
+  max-width: 1700px;
+  max-height: 100dvh;
+  border: 1px solid #ffffff25;
+  padding: 0;
+  background: #131b20;
+  overflow: hidden;
+  border-radius: 19px;
+  color: #f6fafc;
+  user-select: none;
+  box-shadow: 0 10px 40px #0006;
+}
+#flight[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#flight::backdrop {
+  background: #090d11df;
+}
+#flTop,
+.flRow,
+#flLayout,
+.flOptions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#flTop {
+  justify-content: space-between;
+  padding: 11px 16px;
+}
+#flLayout {
+  padding: 3px;
+  border-radius: 14px;
+  background: #232f35;
+  gap: 3px;
+}
+#flight button,
+#flight select {
+  cursor: pointer;
+  min-height: 34px;
+  min-width: 34px;
+  font: 550 13px system-ui;
+  color: inherit;
+  background: #253137;
+  border-radius: 12px;
+  border: 1px solid #ffffff13;
+  padding: 6px 12px;
+  box-shadow: none;
+}
+#flight button:hover {
+  background: #35454d;
+}
+#flight button[aria-pressed="true"],
+#flight #flPlay {
+  color: #172126;
+  background: #d4fc78;
+}
+#flight #flPlay {
+  font-size: 16px;
+  width: 44px;
+}
+#flight #flClose,
+#flight #flPrev,
+#flight #flNext {
+  padding: 0 10px;
+  font: 24px/1 system-ui;
+}
+#flStage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: #090e11;
+  overflow: hidden;
+}
+#flPair {
+  position: relative;
+  isolation: isolate;
+  touch-action: none;
+}
+#flPair canvas {
+  display: block;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  height: 100%;
+  cursor: default;
+}
+#flPair #flRender {
+  left: 50%;
+}
+#flPair.wipe canvas {
+  left: 0 !important;
+  width: 100%;
+  cursor: ew-resize;
+}
+#flPair.wipe #flSource {
+  clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+}
+#flPair span,
+#flGap {
+  position: absolute;
+  background: #11191ce6;
+  color: white;
+  font: 550 12px system-ui;
+  border-radius: 9px;
+  padding: 6px 10px;
+  top: 11px;
+  left: 10px;
+  pointer-events: none;
+}
+#flPair #flModel {
+  left: auto;
+  right: 10px;
+}
+#flGap {
+  top: 50%;
+  left: 75%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+#flLine {
+  position: absolute;
+  left: 50%;
+  height: 100%;
+  width: 2px;
+  background: #e8f1f060;
+  pointer-events: none;
+}
+#flLine b {
+  display: none;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #13202a;
+  background: #d4fc78;
+  width: 38px;
+  height: 38px;
+  line-height: 38px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.wipe #flLine {
+  left: var(--cut);
+  background: #fff;
+  box-shadow: 0 1px 5px #0004;
+}
+.wipe #flLine b {
+  display: block;
+}
+#flBottom {
+  width: min(1060px, 100%);
+  margin: auto;
+  padding: 12px 18px;
+  min-width: 0;
+}
+#flight .flRow {
+  gap: 7px;
+  min-width: 0;
+}
+#flight input {
+  padding: 0;
+  margin: 0;
+  accent-color: #cefa76;
+  min-width: 0;
+  height: 24px;
+  cursor: pointer;
+}
+#flight #flTime {
+  flex: 1;
+  max-width: none;
+}
+#flight output,
+#flInfo {
+  font:
+    12px/1.4 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: nowrap;
+}
+#flStamp {
+  min-width: 61px;
+  text-align: center;
+}
+.flOptions {
+  padding-top: 9px;
+}
+#flInfo {
+  color: #adc0c6;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flOptions label {
+  font-size: 12px;
+  gap: 6px;
+}
+#flight #flFov {
+  width: 110px;
+}
+#flight #flDegrees {
+  min-width: 46px;
+  color: #d4fc78;
+}
+#flight .flOptions button {
+  font-size: 12px;
+  padding: 5px 10px;
+  min-height: 30px;
+}
+#flight #flSave {
+  color: #d4fc78;
+}
+@media (max-width: 700px) {
+  #flight {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  #flightOpen,
+  #flightLight {
+    top: 162px;
+    left: 10px;
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+  #flightLight {
+    left: auto;
+    right: 10px;
+  }
+  #flTop {
+    padding: 8px;
+    gap: 4px;
+  }
+  #flight button,
+  #flight select,
+  #flight .flOptions button {
+    font-size: 11px;
+    padding: 5px 7px;
+    min-width: 25px;
+    min-height: 32px;
+  }
+  #flight #flPrev,
+  #flight #flNext,
+  #flight #flClose {
+    padding: 0 9px;
+  }
+  #flight #flPlay {
+    width: 34px;
+  }
+  #flBottom {
+    padding: 9px;
+  }
+  #flight .flRow {
+    gap: 4px;
+  }
+  #flInfo {
+    display: none;
+  }
+  #flight #flFov {
+    width: clamp(35px, 10vw, 90px);
+  }
+  .flOptions label {
+    gap: 3px;
+    font-size: 10px;
+  }
+  #flight output {
+    font-size: 11px;
+  }
+  #flight #flDegrees {
+    min-width: 36px;
+  }
+  .flOptions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+@media (max-height: 520px) {
+  #flBottom,
+  #flTop {
+    padding: 4px 12px;
+  }
+  .flOptions {
+    padding-top: 4px;
+  }
+}

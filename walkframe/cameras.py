@@ -281,6 +281,7 @@ def export(run, component, scale, yaw, up, origin):
             dict(
                 **item,
                 f=float(f),
+                radial=float(k),
                 position=world(im.projection_center()).tolist(),
                 R=(m @ basis.T).tolist(),
                 check=False,
@@ -290,11 +291,31 @@ def export(run, component, scale, yaw, up, origin):
         part = [v for v in views if v["clip"] == clip]
         for i in range(4, len(part), 9):
             part[i]["check"] = True
+    observations = {im.image_id: [] for im in images}
     points = []
     for point in r.points3D.values():
         if point.error > 2.5 or len(point.track.elements) < 3:
             continue
         points.append([*np.round(world(point.xyz), 5).tolist(), *point.color.tolist()])
+        for hit in point.track.elements:
+            if hit.image_id in observations:
+                observations[hit.image_id].append((len(points) - 1, hit.point2D_idx))
+    # Preserve the measured pixel, separately from its triangulated projection.
+    tracks = {}
+    for im in images:
+        obs = observations[im.image_id]
+        if not obs:
+            continue
+        f, cx, cy, k = im.camera.params
+        K = np.array([[f, 0, cx - 0.5], [0, f, cy - 0.5], [0, 0, 1.0]])
+        xy = np.array([im.points2D[j].xy for _, j in obs]) - 0.5
+        rect = cv.undistortPoints(xy, K, np.array([k, 0, 0, 0.0]), None, K).reshape(
+            -1, 2
+        )
+        tracks[im.name] = np.c_[
+            [idx for idx, _ in obs], [points[idx][:3] for idx, _ in obs], rect
+        ]
+    np.savez(run / "tracks.npz", **tracks)
     write(run / "cameras.json", views)
     write(
         run / "basis.json",

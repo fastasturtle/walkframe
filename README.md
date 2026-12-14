@@ -16,10 +16,11 @@ The agent authors the actual scene, inspects source frames and makes corrections
 
 - A [live preview](guide/preview.md) at the start of the run. Follow new images, pause to zoom in or browse the history. Replay the process offline after the run ends.
 - A standalone HTML file with free movement, a live floor plan, an orbit view with a movable pivot, an optional point cloud, measurement and a source/render comparison slider.
+- A calibrated video and render comparison with playback, a draggable wipe and downloadable frame pairs when original footage and FFmpeg are available. Use **V** to open it.
 - An editable GLB with embedded textures and named parts.
 - A local working scene, calibration data, coverage masks, comparison images and a record of what was estimated.
 
-The default location is `runs/<name>/delivery/`. Raw footage, reconstructions and outputs stay local. The comparison viewer embeds selected frames. Click **History** or press **H** in the walkthrough to open the live timeline. A completed walkthrough includes its offline replay when a preview was started. Use `build --private` to omit history, comparison images, camera tracks and the point cloud. Review the textures and geometry before sharing any output.
+The default location is `runs/<name>/delivery/`. Raw footage, reconstructions and outputs stay local. The comparison viewer embeds selected frames. Click **History** or press **H** in the walkthrough to open the live timeline. A completed walkthrough includes its offline replay when a preview was started. Use `build --private` to omit embedded video, history, comparison images, camera tracks and the point cloud. Review the textures and geometry before sharing any output.
 
 ## Try the viewer without footage
 
@@ -48,6 +49,7 @@ For manual setup, install `requirements.txt` in a virtual environment, run `npm 
 | [Workflow](guide/workflow.md) | Commands and the agent's scene-building loop |
 | [Scene format](guide/scene.md) | Coordinate frames, independent parts and custom geometry |
 | [Appearance](guide/appearance.md) | Visibility masks, local registration, material detail and lighting |
+| [Camera playback](guide/flight.md) | Video and render comparison, calibrated evaluation pairs, parallax checks and optional lighting |
 | [Research directions](guide/experiments.md) | Nine experiments with original sources, costs and validation criteria |
 | [Quality](guide/quality.md) | Acceptance checks, comparison metrics and lessons from a real room |
 | [Recovery](guide/recovery.md) | Remedies for weak registration, drift, broken textures and browser problems |
@@ -59,6 +61,7 @@ python -m unittest discover -s tests
 npm test
 python tests/smoke.py
 python tests/preview_browser.py
+python tests/flight_browser.py  # needs FFmpeg with libx264 and H.264 playback
 ```
 
 The smoke test creates a temporary synthetic scene and checks foreground occlusion, texture isolation, stale geometry detection, per-instance comparisons across different builders, mobile navigation, a private build and GLB export. See `python -m walkframe RUN --help` for the CLI.

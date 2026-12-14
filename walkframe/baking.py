@@ -15,8 +15,10 @@ from .preview import broadcast, status
 from .publish import browser, bundle, geometry_digest, unpack
 
 
-def raster(page, v, mask):
-    data = page.evaluate("([v,m])=>walkframe.imageFromView(v,m)", [v, mask])
+def raster(page, v, mask, appearance=False):
+    data = page.evaluate(
+        "([v,m,a])=>walkframe.imageFromView(v,m,a)", [v, mask, appearance]
+    )
     image = cv.imdecode(np.frombuffer(unpack(data), np.uint8), cv.IMREAD_COLOR)
     if image is None or image.shape[:2] != (v["h"], v["w"]):
         raise ValueError("Bad capture")
