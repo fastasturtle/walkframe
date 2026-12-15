@@ -17,6 +17,23 @@ A tissue box, its support, notes next to it and the wall should have independent
 
 The included baker supports planar faces. For curved objects, unwrap the geometry, rasterize world position and normal in UV space, then sample each projected point only when its ID and depth agree with the source mask. Fit front and side faces separately. Compare against the simpler material before keeping a more complicated approach.
 
+## Optional multiframe refinement
+
+Run this on a copy of the run after checking the standard bake. Save the original tour and review measurements for comparison.
+
+```sh
+python -m walkframe "$R" bake --refine
+python -m walkframe "$R" build
+python -m walkframe "$R" review
+```
+
+This repeats the standard bake, then refines accepted world-space panels using the existing rectified frames. The default `bake` remains unchanged. It needs no Blender installation or model download. Keep the same geometry and cameras. Use a base `bakeSize` of 12–2400 pixels per side, up to 1.7 megapixels. The candidate output doubles both dimensions. Actual resolving power depends on the footage.
+
+* Up to twelve fit views per panel compete by visible area and incidence angle. The pass excludes skipped, excluded and check views, erodes foreground boundaries and rejects inconsistent forward/backward flow.
+* Original rectified samples land at fractional UV positions on a finer grid. Local contrast, alignment and angle weight their detail. A locally preferred frame contributes 28% of the detail estimate. The rest comes from the weighted samples. Reconstruction requires multiple views and differing sampling phases. Unsupported regions keep an interpolated base.
+* With at least three observations, smooth bounded log RGB residuals between the frozen WebGL render and the footage correct colour locally. Inspect glossy surfaces and avoid changing screens. This pass assumes stable lighting. Refit any stale light calibration after changing maps.
+* Check `fusion` in `baked/index.json` for source names, winner counts, reconstructed texels and fallback status. Below 5% supported area the original map stays active. Compare the refined PNG with the base JPEG and inspect the same cameras in motion. Rerun plain `bake` and rebuild to revert the refinement. Custom viewers using shared texture keys must bind their actual maps separately.
+
 ## Light and material
 
 See [light calibration and materials](relighting.md) for the `relight` command, optional Cycles baking, texture correction and procedural detail.

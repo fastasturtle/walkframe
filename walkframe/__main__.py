@@ -57,7 +57,11 @@ def main():
     align.add_argument("--origin", nargs=3, type=float)
     sub.add_parser("survey")
     sub.add_parser("fit")
-    sub.add_parser("bake")
+    bake_cmd = sub.add_parser("bake")
+    bake_cmd.add_argument(
+        "--refine", action="store_true",
+        help="Fuse subpixel detail and correct local RGB on accepted panel maps",
+    )
     path = sub.add_parser(
         "flight", help="Prepare synchronized video playback before a build"
     )
@@ -170,7 +174,7 @@ def reconstruct(args):
         )
         print(run / "landmarks.json")
     elif args.action == "bake":
-        bake(run)
+        bake(run, refine=args.refine)
     elif args.action == "flight":
         encode(run, args.paths, not args.no_refine)
     elif args.action == "parallax":

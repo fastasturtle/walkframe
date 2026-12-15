@@ -111,6 +111,16 @@ def smoke(run):
     tex = cv.imread(str(run / report["file"]))
     assert tex[:, :, 2].mean() < 110
     assert (tex[:, :, 2].astype(float) - tex[:, :, 1]).max() < 80
+    before = [(run / f).read_bytes() for f in ("scene.json", "cameras.json")]
+    bake(run, refine=True)
+    entry = read(run / "baked/index.json")["maps"]["sign"]
+    assert entry["fusion"]["reconstructed"] > 0
+    assert not {"frame2.jpg", "frame8.jpg"} & set(entry["fusion"]["views"])
+    fused = cv.imread(str(run / entry["file"]))
+    assert fused.shape == (360, 512, 3)
+    assert (fused[:, :, 2].astype(float) - fused[:, :, 1]).max() < 80
+    assert cv.imread(str(run / "baked/1-coverage.png"), 0).shape == fused.shape[:2]
+    assert before == [(run / f).read_bytes() for f in ("scene.json", "cameras.json")]
     build(run)
     review(run, fit_views=2)
     assert len(read(run / "review/metrics.json")["views"]) == 4

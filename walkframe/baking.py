@@ -78,7 +78,7 @@ def panel_stack(run, part, views, folder, max_views=10):
     return [c[1] for c in sorted(candidates, key=lambda row: -row[0])]
 
 
-def bake(run):
+def bake(run, *, refine=False):
     views = read(run / "cameras.json")
     spec = read(run / "scene.json")
     folder = run / "masks"
@@ -143,7 +143,44 @@ def bake(run):
             "winners": usage,
         }
     write(out / "index.json", report)
+    if refine and report["maps"]:
+        refine_maps(run, spec, report, views, temp)
+        write(out / "index.json", report)
     print(json.dumps(report, indent=2))
+
+
+def refine_maps(run, spec, report, views, temp):
+    from .fusion import candidates, refine
+
+    # Render one frozen baseline for all panels. Never change the scene or
+    # feed an earlier refined panel back into a later panel's residuals.
+    temp.write_text(bundle(run, private=True))
+    cameras = {v["name"]: v for v in views}
+    out = run / "baked"
+    with browser(temp) as page:
+        def render(name):
+            return raster(page, cameras[name], False)
+
+        for i, part in enumerate(spec["objects"], 1):
+            entry = report["maps"].get(part["id"])
+            if not entry or not part.get("useBake", True):
+                continue
+            image = cv.imread(str(run / entry["file"]))
+            h, w = image.shape[:2]
+            mask = cv.imread(str(out / f"{i}-coverage.png"), 0)
+            sources = candidates(run, dict(part, index=i), views, run / "masks", (w, h))
+            result, stats = refine(image, sources, covered=mask, render=render)
+            entry["fusion"] = stats
+            if stats["reconstructed"] < .05 * 4 * w * h:
+                stats["fallback"] = "less than 5% supported"
+                continue
+            filename = f"baked/{i}-refined.png"
+            if not cv.imwrite(str(run / filename), result):
+                raise OSError(f"Cannot save {filename}")
+            larger = cv.resize(mask, (2*w, 2*h), interpolation=cv.INTER_NEAREST)
+            if not cv.imwrite(str(out / f"{i}-coverage.png"), larger):
+                raise OSError("Cannot save refined coverage")
+            entry["file"] = filename
 
 
 def score(real, model):
