@@ -121,6 +121,13 @@ def smoke(run):
     assert (fused[:, :, 2].astype(float) - fused[:, :, 1]).max() < 80
     assert cv.imread(str(run / "baked/1-coverage.png"), 0).shape == fused.shape[:2]
     assert before == [(run / f).read_bytes() for f in ("scene.json", "cameras.json")]
+    # Use independent frame pixels on a fit view outside the usual sample.
+    rgb = cv.imread(str(run / "rectified/frame5.jpg"))
+    observed = (rgb[:, :, 2].astype(float) - rgb[:, :, 1]) > 120
+    cv.imwrite(str(run / "foreground.png"), np.uint8(observed) * 255)
+    write(run / "instances.json", {
+        "objects": {"foreground": {"masks": {"frame5.jpg": "foreground.png"}}}
+    })
     build(run)
     review(run, fit_views=2)
     assert len(read(run / "review/metrics.json")["views"]) == 4
@@ -160,6 +167,9 @@ def smoke(run):
     assert read(passes / "0002/metrics.json")["previous"] == "0001"
     assert all("delta" in row for row in read(passes / "0002/metrics.json")["views"])
     assert len(list((passes / "0002").glob("compare-*.png"))) == 4
+    metrics = read(passes / "0002/objects/instances.json")
+    assert metrics["fit"]["objects"]["foreground"]["paired"] == 1
+    assert (passes / "0002/objects/instances.html").is_file()
     contest = compare(run, "foreground", [1, 2], True)
     assert len(contest["fit"]["views"]) == 2 and len(contest["check"]["views"]) == 2
     assert len(list((run / "comparisons").glob("*/*.jpg"))) == 2

@@ -17,6 +17,8 @@ Open the latest `passes/NNNN/objects/review.md`. Start with the highest ranked *
 
 Each column aligns the source, render and diagnostic crop. Orange marks observed edges near the visible model. Blue marks its exposed outline, inner boundaries, rendered detail and seams between components. Pale green indicates agreement within two pixels. Check the original frames at full resolution before committing to a thin feature. The overview samples up to three distinct viewpoints per split. Individual crops and records live alongside it in `index.json`.
 
+When independent video masks are available, [compare placement, shape and colour](instance-errors.md) for each instance. Review coverage before comparing averages.
+
 ## Diagnose before optimizing
 
 Describe the physical construction visible in the source and in the model separately. Count continuous surfaces and separate parts. Trace a cross section from one side to the other. Compare thickness, curvature, cutouts, contact, and which edge passes in front of which. Look through openings from different sides. Check a flat material version if paint or shadows might be mistaken for joints.

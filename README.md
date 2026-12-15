@@ -90,6 +90,7 @@ Open **`runs/demo/delivery/tour.html`** and walk around the pedestal. This examp
 
 - **Browser trouble?** Run `python -m playwright install chromium` and `export WALKFRAME_CHANNEL=chromium` in the activated environment. See [troubleshooting](guide/recovery.md).
 - **Synchronized playback** requires FFmpeg with libx264 and a browser with H.264 playback.
+- **Object accuracy** can be checked against [independent video masks](guide/instance-errors.md). See placement, shape and colour changes side by side for each item.
 - **Multiframe textures** are optional. [Recover detail and correct local colour from overlapping views](guide/appearance.md#optional-multiframe-refinement) with `bake --refine`.
 - **More realistic lighting** is optional. [Fit lights from video, add surface detail or bake diffuse lighting with Cycles](guide/relighting.md). The finished tour runs without Blender.
 - **Optional models** can refine shapes and depth. [SAM 2 and Video Depth Anything Small](guide/video-evidence.md) require separate installation. The setup script downloads no model weights.

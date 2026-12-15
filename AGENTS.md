@@ -50,6 +50,8 @@ After establishing an editable baseline, run the [scene-wide evidence loop](guid
 
 Freeze the baseline and camera split. Compare the baseline, a mask fit and a mask-plus-depth fit per instance on separate selection views. Keep each improvement only after visual review of other angles, internal details and attachments. A bad mask, drifting depth, inconsistent gains or incompatible contacts are reasons to try a different representation or retain that part of the baseline. Rebuild dependent geometry, masks, texture projections, shading and contact shadows. Inspect the assembled result in motion. Keep the prior version available for same-camera comparison.
 
+With reliable source masks, use [per-instance diagnostics](guide/instance-errors.md). Prepare the references yourself. Compare placement, shape, size and appearance on identical observations. Flag lost views and verify changes in other views. For texture-only passes, compare saved GLBs using the geometry guard in the same guide.
+
 ## Own the quality decision
 
 Do the review a demanding first-time visitor would do before calling the result ready. Independently inspect layout and shape, surface detail, lighting and motion. The weakest visually important area determines the next experiment. Several passes on one area leave the others untested. Use [the review protocol](guide/quality.md#choose-the-next-experiment) to identify omissions, compare a focused alternative, and verify whether the fix holds up across angles. Do this before the user has to request a closer look. Keep the report brief. If an issue remains, explain the evidence and limitation.

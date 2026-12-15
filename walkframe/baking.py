@@ -204,7 +204,10 @@ def score(real, model):
 
 
 def review(run, fit_views=12):
+    from .instances import InstanceReview
+
     views = read(run / "cameras.json")
+    instances = InstanceReview(run, views)
     spec = read(run / "scene.json")
     chosen = set(spec.get("compare", []))
     eligible = [v for v in views if not v["check"] and not v.get("skip")]
@@ -220,7 +223,7 @@ def review(run, fit_views=12):
     selected = [
         v for v in views if not v.get("skip") and (v["check"] or v["name"] in chosen)
     ]
-    if not selected:
+    if not selected and not instances.frames:
         raise ValueError("Select compare frames or set check flags before starting.")
     out = run / "review"
     out.mkdir(exist_ok=True)
@@ -240,6 +243,7 @@ def review(run, fit_views=12):
             a = cv.imread(str(run / "rectified" / v["name"]))
             b = raster(page, v, False)
             labels = raster(page, v, True)
+            instances.add(dest, inventory, v, a, b, labels)
             objects.add(v, a, b, labels)
             if v is feature:
                 style = ("layers", "normals", "edges")[(int(dest.name) - 1) % 3]
@@ -263,6 +267,12 @@ def review(run, fit_views=12):
                     "Check" if v["check"] else "Fit",
                     "Previous / source / current" if paired else "Source / render",
                 )
+        # Annotated fit cameras must not change the standard review sample.
+        sampled = {v["name"] for v in selected}
+        for v in views:
+            if v["name"] in instances.frames and v["name"] not in sampled:
+                a = cv.imread(str(run / "rectified" / v["name"]))
+                instances.add(dest, inventory, v, a, raster(page, v, False), raster(page, v, True))
         status(run, "Checking silhouettes and internal edges")
     ranked = objects.finish()
     for item in reversed(ranked[:6]):
@@ -296,6 +306,11 @@ def review(run, fit_views=12):
         "views": report,
         "checks": means,
     }
+    if instances.frames:
+        summary["instances"] = instances.finish(dest, prior)
+        with (dest / "objects/review.md").open("a", encoding="utf-8") as file:
+            file.write("\n[Independent mask diagnostics](instances.html)\n")
+        print("Instance review:", dest / "objects/instances.html")
     write(dest / "scene.json", spec)
     write(dest / "metrics.json", summary)
     write(out / "metrics.json", summary)

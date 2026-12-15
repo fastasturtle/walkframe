@@ -84,6 +84,8 @@ views, occlusions, the narrowest parts and every new opening. Look for identity
 swaps and changes in whether supported items are included in a mask. Reject
 unusable instances or restart on a shorter shot.
 
+Use the reviewed shot directly in [per-object error reports](instance-errors.md) to compare a candidate with its baseline.
+
 Video Depth Anything returns `relative.npy` with shape `[frame, y, x]`.
 `calib.json` gives one affine inverse-depth fit per frame. For predicted
 response `d`, use `Z = 1 / (scale*d + offset)`. Scale follows the camera solve.
